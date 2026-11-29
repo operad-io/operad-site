@@ -23,6 +23,7 @@
 - [Tailscale](https://operad.io/docs/tailscale/): Reaching operad over a Tailscale network: the HTTPS name, pairing the phone app, and what does not work.
 - [MCP server](https://operad.io/docs/mcp/): The MCP server for a lead agent: setup, transport, the Claude Code channel, tools and errors.
 - [Chats and bots](https://operad.io/docs/chats-and-bots/): Chats with an agent, bots, their commands, settings, MCP servers and proposals.
+- [Terminals](https://operad.io/docs/terminal/): Terminals that operad serve keeps: any command or a shell in any folder, from this Mac only.
 - [Memory and the wiki](https://operad.io/docs/memory/): The memory plugin: the shared wiki, a bot's memory and the git history of what a bot wrote.
 - [Telegram](https://operad.io/docs/telegram/): The Telegram plugin: talk to a bot chat from Telegram and answer what waits for you there.
 - [Notifications](https://operad.io/docs/notifications/): The notify command: when it runs, what it gets, and an example script.

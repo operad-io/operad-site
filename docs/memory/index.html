@@ -78,6 +78,7 @@
         <li><a href="../tailscale/">Tailscale</a></li>
         <li><a href="../mcp/">MCP server</a></li>
         <li><a href="../chats-and-bots/">Chats and bots</a></li>
+        <li><a href="../terminal/">Terminals</a></li>
         <li><a href="../memory/" aria-current="page">Memory and the wiki</a></li>
         <li><a href="../telegram/">Telegram</a></li>
         <li><a href="../notifications/">Notifications</a></li>
@@ -150,7 +151,7 @@ untrusted: true
 <div class="table-wrap"><table><thead><tr><th>Key</th><th>Type</th><th>Default</th><th>Allowed values</th><th>When it takes effect</th><th>Wrong value</th></tr></thead><tbody><tr><td><code>id</code></td><td>string</td><td>none, required</td><td>lowercase letters, digits, <code>-</code> and <code>_</code>, up to 64; the file is named <code>&lt;id&gt;.json</code></td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr><tr><td><code>kind</code></td><td>string</td><td>none, required</td><td><code>miss</code> or <code>correction</code></td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr><tr><td><code>context</code></td><td>list</td><td>none</td><td>earlier messages, oldest first</td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr><tr><td><code>context.role</code></td><td>string</td><td>none, required in a message</td><td><code>user</code> or <code>assistant</code></td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr><tr><td><code>context.text</code></td><td>string</td><td>none, required in a message</td><td>any text</td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr><tr><td><code>question</code></td><td>string</td><td>none, required</td><td>non-empty text</td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr><tr><td><code>answer</code></td><td>object</td><td>none, required</td><td><code>include</code> and optionally <code>avoid</code></td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr><tr><td><code>answer.include</code></td><td>list</td><td>none, required</td><td>one or more short phrases a right answer states</td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr><tr><td><code>answer.avoid</code></td><td>list</td><td>none</td><td>phrases of the wrong answer; an answer that states one fails</td><td>At the next <code>memory score</code></td><td>Refused with the file name</td></tr></tbody></table></div>
     <p class="src"><a href="https://github.com/operad-io/operad/blob/main/docs/user/memory.md">View this page's source</a></p>
     <nav class="pn" aria-label="Previous and next">
-      <a class="prev" href="../chats-and-bots/"><small>Previous</small>Chats and bots</a>
+      <a class="prev" href="../terminal/"><small>Previous</small>Terminals</a>
       <a class="next" href="../telegram/"><small>Next</small>Telegram</a>
     </nav>
   </main>

@@ -78,6 +78,7 @@
         <li><a href="../tailscale/" aria-current="page">Tailscale</a></li>
         <li><a href="../mcp/">MCP server</a></li>
         <li><a href="../chats-and-bots/">Chats and bots</a></li>
+        <li><a href="../terminal/">Terminals</a></li>
         <li><a href="../memory/">Memory and the wiki</a></li>
         <li><a href="../telegram/">Telegram</a></li>
         <li><a href="../notifications/">Notifications</a></li>
@@ -106,7 +107,7 @@
 <p>Scan the code in the app. Pairing details are on <a href="../../docs/app/#pairing-the-app">the app page</a>; it needs <code>http.enabled</code> true.</p>
 <ol><li>To stop serving HTTPS, run <code>tailscale serve --https=443 off</code>.</li></ol>
 <h2 id="always-pass---url-to-pair">Always pass <code>--url</code> to pair<a class="anchor" href="#always-pass---url-to-pair" aria-label="Link to this section">#</a></h2>
-<p><code>operad pair</code> with no <code>--url</code> prints the first non-loopback entry of <code>http.listen</code>, which is the LAN address when there is one, so a Tailscale address listed after it never shows. Pass <code>--url</code> with the <code>https://&lt;machine&gt;.&lt;tailnet&gt;.ts.net</code> name every time you pair over Tailscale.</p>
+<p><code>operad pair</code> with no <code>--url</code> prints the first non-loopback entry of <code>http.listen</code> that this machine has, which is the LAN address when it is listed first, so a Tailscale address listed after it never shows. Pass <code>--url</code> with the <code>https://&lt;machine&gt;.&lt;tailnet&gt;.ts.net</code> name every time you pair over Tailscale.</p>
 <h2 id="the-terminal-client">The terminal client<a class="anchor" href="#the-terminal-client" aria-label="Link to this section">#</a></h2>
 <p>The terminal client on another computer can use a Tailscale address directly: put it in <code>http.listen</code> and pass it with the token.</p>
 <pre data-ui><code class="lang-sh">operad tui --url http://100.x.y.z:&lt;port&gt; --token &lt;token&gt;</code></pre>

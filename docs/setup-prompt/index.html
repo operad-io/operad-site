@@ -78,6 +78,7 @@
         <li><a href="../tailscale/">Tailscale</a></li>
         <li><a href="../mcp/">MCP server</a></li>
         <li><a href="../chats-and-bots/">Chats and bots</a></li>
+        <li><a href="../terminal/">Terminals</a></li>
         <li><a href="../memory/">Memory and the wiki</a></li>
         <li><a href="../telegram/">Telegram</a></li>
         <li><a href="../notifications/">Notifications</a></li>
@@ -91,9 +92,9 @@
 
   <main class="tile paper doc" id="top">
 <h1 id="setup-dev">Setup Dev</h1>
-<p>Setup Dev (配置开发流程) turns operad's dev on for one repository. A new home starts as the personal assistant and leaves <code>dev</code>, <code>shell</code> and <code>pool</code> off; Setup Dev has your bot read the repository's CI and scripts and propose what to turn on. Nothing changes until you approve it.</p>
+<p>Setup Dev (配置开发流程) turns operad's dev on for one repository. A new home has <code>dev</code>, <code>shell</code> and <code>pool</code> on (a home made earlier may not); Setup Dev has your bot read the repository's CI and scripts and propose the settings, and what to turn on. Nothing changes until you approve it.</p>
 <p>Start it in any of these ways:</p>
-<ul><li>Say it in a bot chat: &quot;set up dev for ~/code/myrepo&quot;. The bot's agent knows how to propose it.</li><li>Type <code>/setup dev ~/code/myrepo</code> in a bot chat. Every plugin that ships a setup guide has its own Setup &lt;name&gt; this way; <code>dev</code> is the first.</li><li>Run the bot's Setup Dev action from the new-object entry, giving the repository's directory, which opens a bot chat whose first message shows only its title, <code>Setup Dev (&lt;folder&gt;)</code>; the agent receives the prepared prompt below with it. On the command line: <code>operad bot:setup-dev &lt;bot&gt; --path &lt;repository directory&gt;</code>.</li></ul>
+<ul><li>Say it in a bot chat: &quot;set up dev for ~/code/myrepo&quot;. The bot's agent knows how to propose it.</li><li>Type <code>/setup dev ~/code/myrepo</code> in a bot chat. Every plugin that ships a setup guide has its own Setup &lt;name&gt; this way: <code>dev</code>, and the harnesses <code>claude</code>, <code>codex</code> and <code>pi</code> (such as <code>/setup codex</code> for an agent that is not set up), and <code>terminal</code> while its package is not installed.</li><li>Run the bot's Setup Dev action from the new-object entry, giving the repository's directory, which opens a bot chat whose first message shows only its title, <code>Setup Dev (&lt;folder&gt;)</code>; the agent receives the prepared prompt below with it. On the command line: <code>operad bot:setup-dev &lt;bot&gt; --path &lt;repository directory&gt;</code>.</li></ul>
 <p>The bot reads the repository and runs its checks under the chat's access level, so it asks as any chat does (see <a href="../../docs/access/">access</a>); Setup Dev gives it no extra permission. It does not write <code>.operad/dev.json</code> itself. It proposes, and you see one pending item for the repository. <code>Review</code> shows the plugins that would be turned on (<code>dev</code>, <code>shell</code> and <code>pool</code>, those that are off), the <code>.operad/dev.json</code> that would be written and, when there is one, the file it replaces. <code>approve</code> turns the plugins on, writes the file and registers the repository, so <code>operad dev repo list</code> shows it a moment later, after <code>serve</code> reloads. <code>reject</code> changes nothing.</p>
 <p>Before it writes the file the bot asks which way you want to work, in your language and in plain words: the agent makes a new branch in your folder and works there one thing at a time (best not to edit the folder meanwhile), or each piece of work gets its own separate folder, so several can go at once and your folder stays untouched. If you are unsure it chooses the first. Your answer becomes <code>workIn</code> in the proposed file (see <a href="../../docs/dev/#where-a-task-works">dev</a>).</p>
 <p>The folder does not need git: with no git, or on a machine without the git program, it is set up as it is, works in place and is not asked about git; git is needed only when a task is created. It may be a git repository with no remote: merges then stay in the local main branch. A folder inside another git repository is refused, and the answer names the repository's folder to use instead. Every key the bot may write is described in <a href="../../docs/dev/">dev</a>. Read what it proposes before you approve it: the checks in <code>gate.commands</code> judge whether a change is good enough to reach review, so they should be the ones you trust. Commit <code>.operad/dev.json</code> afterwards; operad reads it from the main clone.</p>
@@ -112,7 +113,7 @@ and https://operad.io/llms.txt.
    repository with no git remote are all fine: do not run `git` in a folder that is not a
    repository, do not ask me about git, and leave `remote` out of the file. If &lt;repository directory&gt; is
    inside another git repository, tell me that repository's folder and stop. Check which
-   agents are on PATH: `claude`, `pi`, `radian`. When none is, operad's own pi is the agent.
+   agents are on PATH: `claude`, `pi`. When none is, operad's own pi is the agent.
 
 2. Find this repo's checks. Read CI config (.github/workflows, .gitlab-ci.yml, ...), the
    Makefile, package.json scripts, pyproject, Cargo.toml or whatever applies. Choose the
@@ -152,7 +153,7 @@ and https://operad.io/llms.txt.
 
    - Workers and reviewer: use agents that are actually installed. If two or more are
      installed, use a different one for the reviewer than for the worker. `use` is
-     `&lt;plugin&gt;/&lt;step&gt;`, such as `claude/agent`, `pi/agent`, `radian/agent`.
+     `&lt;plugin&gt;/&lt;step&gt;`, such as `claude/agent`, `pi/agent`, `codex/agent`.
    - `workIn` is `&quot;branch&quot;` for the first way and `&quot;worktree&quot;` for the second. Never write
      those two words to me; they belong only in the file. With `&quot;branch&quot;`, leave out
      `concurrency` (it is one at a time).

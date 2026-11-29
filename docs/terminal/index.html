@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminals · operad docs</title>
+<meta name="description" content="Terminals that operad serve keeps: any command or a shell in any folder, from this Mac only.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://operad.io/docs/terminal/">
+<link rel="alternate" hreflang="en" href="https://operad.io/docs/terminal/">
+<link rel="alternate" hreflang="x-default" href="https://operad.io/docs/terminal/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d11" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="operad">
+<meta property="og:title" content="Terminals · operad docs">
+<meta property="og:description" content="Terminals that operad serve keeps: any command or a shell in any folder, from this Mac only.">
+<meta property="og:url" content="https://operad.io/docs/terminal/">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://operad.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Terminals · operad docs">
+<meta name="twitter:description" content="Terminals that operad serve keeps: any command or a shell in any folder, from this Mac only.">
+<meta name="twitter:image" content="https://operad.io/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Terminals",
+ "description": "Terminals that operad serve keeps: any command or a shell in any folder, from this Mac only.",
+ "inLanguage": "en",
+ "url": "https://operad.io/docs/terminal/",
+ "isPartOf": {
+  "@type": "WebSite",
+  "name": "operad",
+  "url": "https://operad.io/"
+ }
+}
+</script>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../docs.css">
+</head>
+<body>
+
+<header class="top board">
+  <a class="tile logo" href="../../" aria-label="operad, home"><svg viewBox="5 2 38 42" width="30" height="33" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.15"><path d="M23.06 32.49L16.75 22.44M26.40 31.52L26.40 22.98M29.74 32.49L36.05 22.44M13.59 16.28L11.13 10.23M16.23 16.29L18.75 10.23"/><circle cx="26.4" cy="37.8" r="5.7"/><circle cx="14.9" cy="19.5" r="2.9"/><circle cx="26.4" cy="19.5" r="2.9"/><circle cx="37.9" cy="19.5" r="2.9"/><circle cx="9.9" cy="7.2" r="2.7"/><circle cx="20.0" cy="7.2" r="2.7"/></g></svg></a>
+  <nav class="tile links" aria-label="Sections">
+    <a href="../../">Home</a>
+    <a href="../" aria-current="true">Docs</a>
+    <a class="gh end" href="https://github.com/operad-io/operad" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    <a class="gh" href="https://x.com/zyinghai" aria-label="X" title="X"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+    <a class="gh lang" href="../../zh/docs/" hreflang="zh-CN" lang="zh-CN" aria-label="中文" title="中文"><b>EN</b><i>/</i><span>中</span></a>
+  </nav>
+  <a class="tile go" href="../../#install">Run it</a>
+</header>
+
+<div class="docs">
+  <aside class="tile side" aria-label="Documentation">
+    <details class="side-nav" open>
+      <summary class="s3">Docs</summary>
+      <ul>
+        <li><a href="../">Overview</a></li>
+        <li><a href="../quickstart/">Quickstart</a></li>
+        <li><a href="../setup-prompt/">Setup Dev</a></li>
+        <li><a href="../config/">config.json</a></li>
+        <li><a href="../dev/">dev.json and the dev plugin</a></li>
+        <li><a href="../home-flows/">Flows in the home</a></li>
+        <li><a href="../access/">Access</a></li>
+        <li><a href="../cli/">The command line</a></li>
+        <li><a href="../tui/">The terminal client</a></li>
+        <li><a href="../app/">The phone app</a></li>
+        <li><a href="../http/">The HTTP interface</a></li>
+        <li><a href="../tailscale/">Tailscale</a></li>
+        <li><a href="../mcp/">MCP server</a></li>
+        <li><a href="../chats-and-bots/">Chats and bots</a></li>
+        <li><a href="../terminal/" aria-current="page">Terminals</a></li>
+        <li><a href="../memory/">Memory and the wiki</a></li>
+        <li><a href="../telegram/">Telegram</a></li>
+        <li><a href="../notifications/">Notifications</a></li>
+        <li><a href="../checks/">Checks</a></li>
+        <li><a href="../environment/">Environment variables</a></li>
+        <li><a href="../troubleshooting/">Troubleshooting</a></li>
+      </ul>
+    </details>
+  </aside>
+  <script>if (matchMedia("(max-width: 900px)").matches) document.querySelector(".side-nav").removeAttribute("open")</script>
+
+  <main class="tile paper doc" id="top">
+<h1 id="terminals">Terminals</h1>
+<p>A terminal runs a command in a folder and is kept by <code>operad serve</code>, so it goes on when you close the window that shows it. Use one for a dev server in a task's worktree, a shell in a project's folder, or an agent's own screen. This page has what a terminal does; its routes and events are on <a href="../../docs/http/#terminals">the HTTP page</a>.</p>
+<h2 id="turn-it-on">Turn it on<a class="anchor" href="#turn-it-on" aria-label="Link to this section">#</a></h2>
+<p>A new home has the <code>terminal</code> plugin on. In a home made earlier, enable it:</p>
+<pre data-ui><code class="lang-sh">operad plugin enable terminal</code></pre>
+<p>Restart <code>serve</code> if it does not reload by itself. In an installed operad the plugin's package is downloaded into the home: <code>operad serve</code> does it in the background once it is serving, then reloads, so no start waits for it. Until then <code>terminal</code> is not set up (<code>/setup terminal</code>, Setup Terminal). A download that fails is written to <code>&lt;home&gt;/store/logs/terminal/install.log</code> and tried again at the next start of <code>serve</code>; <code>operad plugin enable terminal</code> tries at once and says why it fails. To turn terminals off: <code>operad plugin disable terminal</code>. A client opens terminals over HTTP, so <a href="../../docs/http/#the-http-section"><code>http.enabled</code></a> must be true. There is no <code>operad</code> command that opens one.</p>
+<h2 id="what-you-can-start">What you can start<a class="anchor" href="#what-you-can-start" aria-label="Link to this section">#</a></h2>
+<ul><li><strong>Any command line.</strong> It runs in your login shell as <code>$SHELL -ilc &lt;command&gt;</code>, so it sees the <code>PATH</code> and the variables your shell sets up. <code>TERM</code> is <code>xterm-256color</code>.</li><li><strong>A shell.</strong> An empty command line opens the login shell itself.</li><li><strong>An agent.</strong> For each enabled harness among <code>claude</code>, <code>codex</code> and <code>pi</code> whose agent is on the machine, a client may offer a command line to fill in: the one in the harness's <code>command</code> setting, the pi operad installed when your <code>PATH</code> has none, else the agent's name. It is an ordinary command: it uses the agent's own screen and login, not an access profile. Flows and chats do not use terminals.</li></ul>
+<p>The folder is any existing folder on the machine <code>serve</code> runs on, your home folder included, given as an absolute path (<code>~</code> is not expanded). A folder that does not exist and a file are refused. When it is a repository you registered with <code>dev</code>, or one of its git worktrees, such as a task's, the terminal says which repository, so a client can group terminals by project. A terminal in any other folder, also one inside a repository, has no repository.</p>
+<p>Two worktrees running the same dev server will compete for its port.</p>
+<h2 id="how-a-terminal-ends">How a terminal ends<a class="anchor" href="#how-a-terminal-ends" aria-label="Link to this section">#</a></h2>
+<p>A terminal keeps running while no client is connected. It ends when:</p>
+<div class="table-wrap"><table><thead><tr><th>What happens</th><th>What you see</th></tr></thead><tbody><tr><td>Its command ends</td><td>The terminal stays in the list with its exit code (128 plus the signal number when a signal ended it) until you close it</td></tr><tr><td>You close it</td><td>Everything it started is stopped, and it leaves the list</td></tr><tr><td>Its folder is removed</td><td>It is stopped, and says <code>stopped because its folder was removed</code></td></tr><tr><td><code>serve</code> stops or restarts</td><td>Every terminal ends and the new <code>serve</code> lists none, also when <code>serve</code> restarts by itself to load changed code</td></tr></tbody></table></div>
+<p>What a command leaves running, such as a background job, keeps running after the terminal ended. Closing the ended terminal, removing its folder or stopping <code>serve</code> stops it. A program that made itself a daemon is left alone, and on macOS a job made only of the system's own programs is not found.</p>
+<p>When <code>dev</code> cleans up a task after a merge, the terminals in the task's worktree are stopped before the worktree is removed. Those in a task's checking worktree are also stopped when <code>dev</code> makes that worktree again. A cancelled or rejected task keeps its worktree, and its terminals keep running. A folder you remove yourself is noticed within about a second.</p>
+<p>A cleanup command of your own in <a href="../../docs/dev/#work-review-integration-and-cleanup"><code>dev.hooks.afterMerge</code></a> stops them first when it names <code>$OPERAD_WORKTREE</code> or runs <code>git worktree remove</code>.</p>
+<h2 id="coming-back">Coming back<a class="anchor" href="#coming-back" aria-label="Link to this section">#</a></h2>
+<p>A client that connects again gets the screen and up to 5000 lines above it, then the new output. When a program prints far faster than it can be read, some of its output is left out, and the log of <code>serve</code>'s <code>terminal</code> plugin says so.</p>
+<h2 id="this-mac-only">This Mac only<a class="anchor" href="#this-mac-only" aria-label="Link to this section">#</a></h2>
+<p>A terminal is a shell on your machine. Starting one, typing in it, resizing, closing, any other change and reading its screen work only from the machine <code>serve</code> runs on, over loopback (<code>http://127.0.0.1:&lt;port&gt;</code>). A request from your network or your tailnet, also one passed on by a proxy on your machine, is refused. Another device may still read the list, with each terminal's command line, folder and state. It needs the token like any request.</p>
+    <p class="src"><a href="https://github.com/operad-io/operad/blob/main/docs/user/terminal.md">View this page's source</a></p>
+    <nav class="pn" aria-label="Previous and next">
+      <a class="prev" href="../chats-and-bots/"><small>Previous</small>Chats and bots</a>
+      <a class="next" href="../memory/"><small>Next</small>Memory and the wiki</a>
+    </nav>
+  </main>
+  <aside class="tile toc-wrap"><nav class="toc" aria-label="On this page"><p class="s3">On this page</p><ul><li class="l2"><a href="#turn-it-on">Turn it on</a></li><li class="l2"><a href="#what-you-can-start">What you can start</a></li><li class="l2"><a href="#how-a-terminal-ends">How a terminal ends</a></li><li class="l2"><a href="#coming-back">Coming back</a></li><li class="l2"><a href="#this-mac-only">This Mac only</a></li></ul></nav></aside>
+</div>
+
+<footer class="foot docs-foot">
+  <p class="fnote">operad.io · <a href="../../">Home</a> · <a href="https://github.com/operad-io/operad">GitHub</a></p>
+</footer>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "31131e39474742c7a407a418f67082aa"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
