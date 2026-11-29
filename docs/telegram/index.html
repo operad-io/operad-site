@@ -97,9 +97,10 @@
 <p>The phone app and the terminal are not always at hand, and Telegram is. The plugin puts the same chat and the same pending items in a conversation you already keep open. Nothing is a copy: the chat is the chat the app shows, and an item answered in Telegram is answered everywhere.</p>
 <h2 id="set-it-up">Set it up<a class="anchor" href="#set-it-up" aria-label="Link to this section">#</a></h2>
 <ol><li>In Telegram, talk to BotFather and create a <strong>new bot</strong> for operad. Do not reuse a bot some other program already uses: Telegram lets only one client pull updates for a token, so two programs on one token take messages from each other and one of them stops working.</li><li>Find your own numeric Telegram user id. A bot that reports it (such as <code>userinfobot</code>) is run by a third party, who sees what you send it; the id is also in the <code>from</code> field of any update the Bot API gives your own bot.</li><li>Enable the plugin and store the token as the plugin's secret:</li></ol>
-<p>``<code>sh operad plugin enable telegram operad secret set telegram token </code>``</p>
+<pre data-ui><code class="lang-sh">operad plugin enable telegram
+operad secret set telegram token</code></pre>
 <p>The token never reaches history, a log line or an error.</p>
-<ol><li>Write your user id in <code>config.json</code> (see <a href="#settings">Settings</a>) and start <code>operad serve</code>.</li><li>Send the bot a message in a private chat. A chat opens on the bot named by <code>telegram.bot</code> (<code>default</code> unless you change it) and the reply arrives in the same Telegram chat.</li></ol>
+<ol start="4"><li>Write your user id in <code>config.json</code> (see <a href="#settings">Settings</a>) and start <code>operad serve</code>.</li><li>Send the bot a message in a private chat. A chat opens on the bot named by <code>telegram.bot</code> (<code>default</code> unless you change it) and the reply arrives in the same Telegram chat.</li></ol>
 <pre data-ui><code class="lang-json">{
   &quot;plugins&quot;: {
     &quot;telegram&quot;: {

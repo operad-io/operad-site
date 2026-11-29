@@ -85,7 +85,7 @@ function facts(body, explicitIds) {
   const prose = body.replace(/^```[\s\S]*?^```\s*$/gm, "");
   for (const chunk of prose.split(/\n\s*\n/)) {
     const flat = chunk.replace(/\n\s*/g, " ");
-    for (const c of flat.matchAll(/`([^`]+)`/g)) f.codes.push(c[1]);
+    for (const c of flat.matchAll(/(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g)) f.codes.push(/^ .* $/.test(c[2]) ? c[2].slice(1, -1) : c[2]);
     for (const l of flat.matchAll(/\]\(([^)\s]+)\)/g)) f.links.push(l[1]);
   }
   return f;

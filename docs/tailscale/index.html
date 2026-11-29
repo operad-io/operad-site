@@ -98,14 +98,15 @@
 <h2 id="serve-https-on-the-tailnet">Serve HTTPS on the tailnet<a class="anchor" href="#serve-https-on-the-tailnet" aria-label="Link to this section">#</a></h2>
 <p>Run these steps on the machine that runs <code>operad serve</code>.</p>
 <ol><li>Enable HTTPS certificates for the tailnet in the Tailscale admin console, under DNS. This is a one-time step. Before it is on, <code>tailscale status --json</code> shows <code>&quot;CertDomains&quot;: null</code>; after it, the list holds the machine's name.</li><li>Serve the port that <code>serve</code> listens on:</li></ol>
-<p>``<code>sh tailscale serve --bg 8765 </code>``</p>
+<pre data-ui><code class="lang-sh">tailscale serve --bg 8765</code></pre>
 <p><code>8765</code> is the default; use <code>http.port</code> from <code>config.json</code> when you set one. <code>--bg</code> keeps the proxy running after the command returns. It prints the HTTPS name and the address it proxies to:</p>
-<p>``<code>text https://mac.tail1234.ts.net/ |-- proxy http://127.0.0.1:8765 </code>``</p>
+<pre data-ui><code class="lang-text">https://mac.tail1234.ts.net/
+|-- proxy http://127.0.0.1:8765</code></pre>
 <p><code>http.listen</code> needs no change: Tailscale proxies to <code>127.0.0.1</code>, which the default listens on.</p>
-<ol><li>Pair the app with that name:</li></ol>
-<p>``<code>sh operad pair --url https://mac.tail1234.ts.net </code>``</p>
+<ol start="3"><li>Pair the app with that name:</li></ol>
+<pre data-ui><code class="lang-sh">operad pair --url https://mac.tail1234.ts.net</code></pre>
 <p>Scan the code in the app. Pairing details are on <a href="../../docs/app/#pairing-the-app">the app page</a>; it needs <code>http.enabled</code> true.</p>
-<ol><li>To stop serving HTTPS, run <code>tailscale serve --https=443 off</code>.</li></ol>
+<ol start="4"><li>To stop serving HTTPS, run <code>tailscale serve --https=443 off</code>.</li></ol>
 <h2 id="always-pass---url-to-pair">Always pass <code>--url</code> to pair<a class="anchor" href="#always-pass---url-to-pair" aria-label="Link to this section">#</a></h2>
 <p><code>operad pair</code> with no <code>--url</code> prints the first non-loopback entry of <code>http.listen</code> that this machine has, which is the LAN address when it is listed first, so a Tailscale address listed after it never shows. Pass <code>--url</code> with the <code>https://&lt;machine&gt;.&lt;tailnet&gt;.ts.net</code> name every time you pair over Tailscale.</p>
 <h2 id="the-terminal-client">The terminal client<a class="anchor" href="#the-terminal-client" aria-label="Link to this section">#</a></h2>

@@ -98,14 +98,15 @@
 <h2 id="serve-https-on-the-tailnet">在 tailnet 上提供 HTTPS<a class="anchor" href="#serve-https-on-the-tailnet" aria-label="链接到本节">#</a></h2>
 <p>在运行 <code>operad serve</code> 的机器上执行这些步骤。</p>
 <ol><li>在 Tailscale 管理控制台的 DNS 下，为 tailnet 启用 HTTPS 证书。这一步只需做一次。启用之前，<code>tailscale status --json</code> 显示 <code>&quot;CertDomains&quot;: null</code>；启用之后，列表中会有这台机器的名称。</li><li>把 <code>serve</code> 监听的端口提供出去：</li></ol>
-<p>``<code>sh tailscale serve --bg 8765 </code>``</p>
+<pre data-ui><code class="lang-sh">tailscale serve --bg 8765</code></pre>
 <p><code>8765</code> 是默认值；如果你设置过端口，请使用 <code>config.json</code> 中的 <code>http.port</code>。<code>--bg</code> 让代理在命令返回之后继续运行。它会打印 HTTPS 名称和它代理到的地址：</p>
-<p>``<code>text https://mac.tail1234.ts.net/ |-- proxy http://127.0.0.1:8765 </code>``</p>
+<pre data-ui><code class="lang-text">https://mac.tail1234.ts.net/
+|-- proxy http://127.0.0.1:8765</code></pre>
 <p><code>http.listen</code> 不需要改动：Tailscale 代理到 <code>127.0.0.1</code>，默认配置就在它上面监听。</p>
-<ol><li>用这个名称配对 app：</li></ol>
-<p>``<code>sh operad pair --url https://mac.tail1234.ts.net </code>``</p>
+<ol start="3"><li>用这个名称配对 app：</li></ol>
+<pre data-ui><code class="lang-sh">operad pair --url https://mac.tail1234.ts.net</code></pre>
 <p>在 app 中扫描二维码。配对的细节见<a href="../../../zh/docs/app/#pairing-the-app">应用页面</a>；它需要 <code>http.enabled</code> 为 true。</p>
-<ol><li>要停止提供 HTTPS，运行 <code>tailscale serve --https=443 off</code>。</li></ol>
+<ol start="4"><li>要停止提供 HTTPS，运行 <code>tailscale serve --https=443 off</code>。</li></ol>
 <h2 id="always-pass---url-to-pair">配对时始终传入 <code>--url</code><a class="anchor" href="#always-pass---url-to-pair" aria-label="链接到本节">#</a></h2>
 <p>不带 <code>--url</code> 的 <code>operad pair</code> 会打印 <code>http.listen</code> 中本机拥有的第一个非 loopback 条目，局域网地址排在最前面时就是它，所以排在它后面的 Tailscale 地址永远不会显示。每次通过 Tailscale 配对时，都请用 <code>--url</code> 传入 <code>https://&lt;machine&gt;.&lt;tailnet&gt;.ts.net</code> 名称。</p>
 <h2 id="the-terminal-client">终端客户端<a class="anchor" href="#the-terminal-client" aria-label="链接到本节">#</a></h2>

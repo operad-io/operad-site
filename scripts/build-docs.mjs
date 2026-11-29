@@ -121,8 +121,10 @@ function rewriteHref(url, L, rootPrefix) {
 
 function inline(s, L, rootPrefix) {
   const codes = [];
-  s = s.replace(/`([^`]+)`/g, (_, c) => {
-    codes.push(c);
+  // A code span opens with a run of backticks and closes at the next run of the
+  // same length, so ``a `b` c`` holds backticks (CommonMark).
+  s = s.replace(/(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, (_, _ticks, c) => {
+    codes.push(/^ .* $/.test(c) ? c.slice(1, -1) : c);
     return `\u0000${codes.length - 1}\u0000`;
   });
   s = esc(s);
@@ -149,19 +151,24 @@ function render(page, L, rootPrefix) {
   const inl = (s) => inline(s, L, rootPrefix);
   let i = 0;
   const isBlockStart = (l, next) =>
-    /^```/.test(l) || /^#{1,6}\s/.test(l) || /^---+\s*$/.test(l) || /^[-*]\s/.test(l) || /^\d+\.\s/.test(l) ||
+    /^\s*```/.test(l) || /^#{1,6}\s/.test(l) || /^---+\s*$/.test(l) || /^[-*]\s/.test(l) || /^\d+\.\s/.test(l) ||
     /^<!--/.test(l) || (/^\|/.test(l) && next !== undefined && /^\|?\s*:?-{2,}/.test(next));
   while (i < lines.length) {
     const line = lines[i];
     if (/^\s*$/.test(line)) { i++; continue; }
     if (/^<!--.*-->\s*$/.test(line)) { i++; continue; }
     let m;
-    if ((m = line.match(/^```\s*(\S*)/))) {
+    // A fence may be indented, as inside a list item: its lines lose that indent.
+    if ((m = line.match(/^(\s*)```\s*(\S*)/))) {
+      const indent = m[1].length;
       const buf = [];
       i++;
-      while (i < lines.length && !/^```\s*$/.test(lines[i])) buf.push(lines[i++]);
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+        const l = lines[i++];
+        buf.push(l.slice(Math.min(indent, l.length - l.trimStart().length)));
+      }
       i++;
-      out.push(`<pre data-ui><code${m[1] ? ` class="lang-${esc(m[1])}"` : ""}>${esc(buf.join("\n"))}</code></pre>`);
+      out.push(`<pre data-ui><code${m[2] ? ` class="lang-${esc(m[2])}"` : ""}>${esc(buf.join("\n"))}</code></pre>`);
       continue;
     }
     if ((m = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) {
@@ -205,7 +212,9 @@ function render(page, L, rootPrefix) {
         } else break;
       }
       const tag = ordered ? "ol" : "ul";
-      out.push(`<${tag}>${items.map((it) => `<li>${inl(it.join(" "))}</li>`).join("")}</${tag}>`);
+      // A list that goes on after a block in an item keeps its numbering.
+      const start = ordered ? Number(line.match(/^(\d+)\./)[1]) : 1;
+      out.push(`<${tag}${start > 1 ? ` start="${start}"` : ""}>${items.map((it) => `<li>${inl(it.join(" "))}</li>`).join("")}</${tag}>`);
       continue;
     }
     const buf = [];

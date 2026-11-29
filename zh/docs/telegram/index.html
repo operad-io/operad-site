@@ -97,9 +97,10 @@
 <p>手机 app 和终端不一定随手可用，而 Telegram 总是在手边。这个插件把同样的 chat 和同样的 pending 项放进你本来就开着的对话里。没有任何东西是副本：chat 就是 app 里显示的那个 chat，在 Telegram 里回答的事项，在所有地方都算已回答。</p>
 <h2 id="set-it-up">设置<a class="anchor" href="#set-it-up" aria-label="链接到本节">#</a></h2>
 <ol><li>在 Telegram 里与 BotFather 对话，为 operad 创建一个<strong>新的 bot</strong>。不要复用其他程序已经在用的 bot：Telegram 只允许一个客户端为某个 token 拉取更新，所以两个程序共用一个 token 会互相抢走消息，其中一个会停止工作。</li><li>查到你自己的数字 Telegram user id。报告它的 bot（例如 <code>userinfobot</code>）由第三方运行，对方能看到你发给它的内容；这个 id 也在你自己的 bot 通过 Bot API 收到的任何更新的 <code>from</code> 字段里。</li><li>启用插件，并把 token 存为插件的密钥：</li></ol>
-<p>``<code>sh operad plugin enable telegram operad secret set telegram token </code>``</p>
+<pre data-ui><code class="lang-sh">operad plugin enable telegram
+operad secret set telegram token</code></pre>
 <p>token 不会进入 history、日志行或错误信息。</p>
-<ol><li>把你的 user id 写进 <code>config.json</code>（见<a href="#settings">设置</a>），然后启动 <code>operad serve</code>。</li><li>在私聊中给 bot 发一条消息。chat 会在 <code>telegram.bot</code> 指定的 bot（默认是 <code>default</code>）上打开，回复会到达同一个 Telegram 对话。</li></ol>
+<ol start="4"><li>把你的 user id 写进 <code>config.json</code>（见<a href="#settings">设置</a>），然后启动 <code>operad serve</code>。</li><li>在私聊中给 bot 发一条消息。chat 会在 <code>telegram.bot</code> 指定的 bot（默认是 <code>default</code>）上打开，回复会到达同一个 Telegram 对话。</li></ol>
 <pre data-ui><code class="lang-json">{
   &quot;plugins&quot;: {
     &quot;telegram&quot;: {
