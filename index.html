@@ -168,7 +168,7 @@ $ operad history T-0022-token-rotate
   <div class="board workers">
     <div class="tile paper reveal">
       <p class="s3">Any agent can work, and any agent can review.</p>
-      <p>claude, pi and radian are the workers the repository has plugins for. Each is a plugin you enable; pick them per repository, one for the worker and another for the reviewer.</p>
+      <p>claude, pi and codex are the workers the repository has plugins for. Each is a plugin you enable; pick them per repository, one for the worker and another for the reviewer.</p>
     </div>
     <div class="tile dark reveal">
 <pre data-ui><code>// .operad/dev.json
@@ -240,7 +240,7 @@ $ operad history T-0022-token-rotate
       <div class="r-open"><p>The checks are running on the worker's commit.</p><pre><code>- 21:40:31  verify  running  2m</code></pre></div>
     </li>
     <li class="row-wrap" data-state="running">
-      <button class="row" aria-expanded="false"><span class="r-name">Theme files for the TUI</span><span class="r-f">T-0021-tui-themes</span><span class="r-f">radian</span><span class="r-st st-run">running</span></button>
+      <button class="row" aria-expanded="false"><span class="r-name">Theme files for the TUI</span><span class="r-f">T-0021-tui-themes</span><span class="r-f">claude</span><span class="r-st st-run">running</span></button>
       <div class="r-open"><p>A worker is committing in the task's worktree.</p><pre><code>- 21:38:44  work  running  11m</code></pre></div>
     </li>
     <li class="row-wrap is-open" data-state="ready" id="live">
@@ -315,7 +315,7 @@ operad serve
 
 operad pending
 operad dev:merge T-0001-greet --yes</code></pre>
-      <p>You need git, a repository with a remote, and the Bun runtime (install it first; the <code>operad</code> command runs on it). With none of claude, pi or radian on your <code>PATH</code>, operad installs its own pi; <code>operad doctor</code> names the command that signs it in to a model. <code>operad</code> with no command opens a chat with your bot. The commands and <code>config.json</code> keys are in <a href="docs/">the manual</a>.</p>
+      <p>You need git, a repository with a remote, and the Bun runtime (install it first; the <code>operad</code> command runs on it). With no <code>pi</code> on your <code>PATH</code>, operad installs its own pi; <code>operad doctor</code> names the command that signs it in to a model. <code>operad</code> with no command opens a chat with your bot. The commands and <code>config.json</code> keys are in <a href="docs/">the manual</a>.</p>
       <p><a class="src" href="docs/setup-prompt/">Not sure what goes in <code>.operad/dev.json</code>? Use the setup prompt.</a></p>
       <p><a class="src" href="https://github.com/operad-io/operad">Source on GitHub</a></p>
     </div>
