@@ -4,7 +4,7 @@ description: Telegram 插件：从 Telegram 与 bot 的 chat 对话，并在那�
 
 # Telegram {#telegram}
 
-`telegram` 插件让你从 Telegram 给 bot 写消息，并在那里回答等待人处理的事项。你发的消息会在某个 bot 上打开一个 [chat](chats-and-bots.md)；bot 的回复回到 Telegram；agent 提出的问题会作为一条消息送达，每个选项对应一个按钮。它是可选的，只在 `operad serve` 运行时工作。
+`telegram` 插件让你从 Telegram 给 bot 写消息，并在那里回答等待人处理的事项。你发的消息会在某个 bot 上打开一个 [chat](chats-and-bots.md)；bot 的回复回到 Telegram；agent 提出的问题会作为一条消息送达，每个选项对应一个按钮。新 home 中它是开启的；在有 token 之前它什么也不做，并且只在 `operad serve` 运行时工作。
 
 ## 为什么需要它 {#why-it-exists}
 
@@ -54,7 +54,7 @@ description: Telegram 插件：从 Telegram 与 bot 的 chat 对话，并在那�
 id 在 `telegram.users` 中的用户，在与 bot 的私聊中：
 
 - 向 chat 写消息。第一条消息在 `telegram.bot` 指定的 bot 上打开一个 chat，并把它绑定到该 Telegram 对话；之后的消息进入同一个 chat。每个已列出的用户都有自己的 chat。chat 关闭后，下一条消息会打开新的 chat。这条消息是你的：它算作由你写出，发送者是你的 Telegram user id，run 的 history 会注明是哪条 Telegram 消息启动了它。
-- 点按钮回答问题。一次点按算作你的回答，以你的 Telegram user id 给出；当 action 要求确认时，它也算作确认。
+- 点按钮回答问题。一次点按算作你的回答，以你的 Telegram user id 给出；当 action 要求确认时，它也算作确认。带有一条要你运行的命令的问题（例如 pi 的登录），会把这条命令放在问题下方单独的一段。
 - 通过回复消息来回答需要文字的事项，例如 reject 或没有选项的问题。如果有多个这样的 action，回复以 action 的名称加冒号开头，例如 `reject:`。不是对这类事项的回复的文字，是发给 chat 的普通消息。
 - 回答 `telegram.pending` 中列出的插件的事项。设为 `["dev"]` 时，`dev` 插件的 merge 和 confirm 事项可以从 Telegram 回答。
 - 输入 `/pending` 查看现在有哪些事项在等人处理，来自每个插件，不管 `telegram.pending` 列了什么。每个事项以[会发送什么](#what-is-sent)中描述的那种消息送达，已经在该对话中打开着的事项不会再发一次。
@@ -85,6 +85,6 @@ Telegram 在消息输入框下方显示 chat 的命令：要输入的名称，�
 
 ## 无法工作时 {#when-it-does-not-work}
 
-- `the telegram plugin has no token`：运行 `operad secret set telegram token`。
+- `not set up: the telegram plugin has no token`（来自 `operad init`，也在插件的日志中）：运行 `operad secret set telegram token`，然后重启 `serve`。
 - bot 不回应任何人：该 id 不在 `telegram.users` 中，或消息是在群组里发的。
 - 来自 bot 的消息不再到达，而另一个程序使用同一个 token：为 operad 单独做一个 bot。

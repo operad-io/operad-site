@@ -41,7 +41,7 @@ iOS app 连不到纯 `http://100.x.y.z:<port>` 形式的 Tailscale 地址，即�
 
 ## 配对时始终传入 `--url` {#always-pass---url-to-pair}
 
-不带 `--url` 的 `operad pair` 会打印 `http.listen` 中第一个非 loopback 的条目，有局域网地址时就是它，所以排在它后面的 Tailscale 地址永远不会显示。每次通过 Tailscale 配对时，都请用 `--url` 传入 `https://<machine>.<tailnet>.ts.net` 名称。
+不带 `--url` 的 `operad pair` 会打印 `http.listen` 中本机拥有的第一个非 loopback 条目，局域网地址排在最前面时就是它，所以排在它后面的 Tailscale 地址永远不会显示。每次通过 Tailscale 配对时，都请用 `--url` 传入 `https://<machine>.<tailnet>.ts.net` 名称。
 
 ## 终端客户端 {#the-terminal-client}
 

@@ -4,7 +4,7 @@ description: operad 用户手册：operad 是什么，以及每个主题对应�
 
 # operad {#operad}
 
-operad 是面向编码 agent 的开放编排层。它让 agent（radian、Claude Code、pi 等）按经过验证的 flow 运行，把发生过的事保留为 history，并在工作需要人的地方联系到人：终端客户端、手机 app、通知、chat。你会看到三类内容：flow、等待人处理的事项（pending）、以及每个 step 做了什么和原因（history）。其余功能由插件提供，例如 `dev` 插件的计划和任务。
+operad 是面向编码 agent 的开放编排层。它让 agent（Claude Code、Codex、pi 等）按经过验证的 flow 运行，把发生过的事保留为 history，并在工作需要人的地方联系到人：终端客户端、手机 app、通知、chat。你会看到三类内容：flow、等待人处理的事项（pending）、以及每个 step 做了什么和原因（history）。其余功能由插件提供，例如 `dev` 插件的计划和任务。
 
 在 operad 里，编排多个 agent 就是编排任务要走的 flow，而不是给 agent 分派角色。flow 定下一个任务要经过哪些 step、step 之间做哪些检查；哪个 step 由哪个 agent 来做，只是一项可以改的设置。
 
@@ -23,6 +23,7 @@ operad 是面向编码 agent 的开放编排层。它让 agent（radian、Claude
 - [tailscale](tailscale.md)：通过 Tailscale 网络访问 `serve`，以及手机 app 需要的 HTTPS 名称。
 - [mcp](mcp.md)：供 lead agent 使用的 MCP server。
 - [chats-and-bots](chats-and-bots.md)：与 agent 的 chat，以及 bot。
+- [terminal](terminal.md)：由 `serve` 保留的终端，可以在任何文件夹中。
 - [memory](memory.md)：bot 的 memory、共享的 wiki，以及 bot 所写内容的 git 历史。
 - [telegram](telegram.md)：从 Telegram 给 bot 写消息，并回答等待你的事项。
 - [notifications](notifications.md)：notify 命令。

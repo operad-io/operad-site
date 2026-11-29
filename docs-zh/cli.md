@@ -37,8 +37,8 @@ CLI 自身拥有的命令，在下表注明处接受紧跟在命令名之后的 
 | 命令 | 参数 | 作用与输出 |
 |---|---|---|
 | `operad` | 无 | home 不存在时创建它，没有 `serve` 响应时启动它，并在默认 bot 的主 chat 上打开[终端客户端](tui.md)：有绑定 Telegram 的 chat 时是它，否则是它最近一个打开的 chat（定时 prompt 打开的 chat 不算）。没有打开的 chat 时，它打开一个新 chat，光标位于输入框中，第一条消息会创建它。新 chat 是 bot 上的 `bot:chat`。 |
-| `operad doctor` | `[--json]` | 检查 home，不改动其中任何内容。每项检查打印一行，`ok` 或 `problem`：home 和 `config.json`、每个已启用的插件、每个 agent 及其版本和是否已登录、`serve` 是否有响应、没有安装 git 时说明这一点的一行 `ok`（chat 不需要 git；任务需要），设置了 `dev.testHost` 时的测试主机，以及 `operad pending` 报告为设置问题的内容。`problem` 行以接下来要输入的命令结尾；对未登录的 agent，当 operad 能登录该 agent 时是 `operad bot:login <bot>`，否则是该 agent 自己的命令。只要有一行是问题，就以 `1` 退出。`--json` 打印 `{ "ok", "checks": [{ "id", "ok", "message", "next" }] }`。 |
-| `operad init` | 无 | 在 `config.json` 缺失时创建它，并检查每个已加载的插件。打印 `created <file>` 或 `using <file>`，然后每项检查打印一行 `<plugin>: <result>`。新 home 启用 `chat`、`bot` 和 `memory`，并为在 `PATH` 上找到的命令启用 `radian`、`claude` 和 `pi`；`shell`、`dev` 和 `pool` 在被启用之前保持关闭。找到 `claude` 时，它还会在 home 中安装 `@operad-io/harness-claude` 及其 SDK。一个 agent 都找不到时，它启用 `pi`，并在 home 中安装 operad 自己固定版本的 pi；这次下载需要联网一次，再次运行 `operad init` 会重试。`codex` 在 `operad plugin enable codex` 之前保持关闭。已启用插件的检查是：`shell` 开启时即就绪，每个已启用的 harness 在 `PATH` 上找到它的 agent，对 `pi` 来说也可以是 operad 安装的那一份，`dev` 开启时连通每个已注册仓库的 remote（见 [dev 命令](#dev-commands)）。检查失败时退出码为 `1`。 |
+| `operad doctor` | `[--json]` | 检查 home，不改动其中任何内容。每项检查打印一行，`ok` 或 `problem`：home 和 `config.json`、每个已启用的插件、每个 agent 及其版本和是否已登录（或者一行 `ok` 说明它没有设置好，只有一个 agent 都没有时才是 `problem`）、`serve` 是否有响应、本机没有的或有响应的 `serve` 在那里不响应的每个 `http.listen` 地址各一行 `ok`（本机一个都没有，或 `serve` 会拒绝某个条目时为 `problem`）、没有安装 git 时说明这一点的一行 `ok`（chat 不需要 git；任务需要），设置了 `dev.testHost` 时的测试主机，以及 `operad pending` 报告为设置问题的内容。`operad init` 报告为 `not set up:` 的 agent，如果它其实在这台机器上（已退出登录，或版本太旧），在这里是一行 `problem`：`agent <name> cannot be used:`，并说明该怎么做。`problem` 行以接下来要输入的命令结尾。对已退出登录的 agent，当 operad 能登录该 agent 时是 `operad bot:login <bot>`，否则是该 agent 自己的命令。对版本太旧的 agent，是它那一行引用的更新命令（例如 `claude update`），那一行没有引用命令时是 `set up <name>, then operad doctor`。只要有一行是问题，就以 `1` 退出。`--json` 打印 `{ "ok", "checks": [{ "id", "ok", "message", "next" }] }`。 |
+| `operad init` | 无 | 在 `config.json` 缺失时创建它，并检查每个已加载的插件。打印 `created <file>` 或 `using <file>`，然后每项检查打印一行 `<plugin>: <result>`。新 home 启用 `chat`、`bot`、`memory`、`cron`、`shell`、`pool`、`dev`、`telegram`、`terminal`、`pi` 和 `codex`，在 `PATH` 上找到 `claude` 时还启用 `claude`；这时它还会在 home 中安装 `@operad-io/harness-claude` 及其 SDK。找不到 `pi` 时，它在 home 中安装 operad 自己固定版本的 pi，这需要联网一次：如果 `claude` 也找不到，就立即安装，否则由 `operad serve` 在开始服务后安装。pi 下载失败不会让 `init` 失败：它打印 `pi: not set up: <reason>`，下次启动时会再试。`init` 不等 `terminal` 的包：`operad serve` 在开始服务后安装它，在那之前它的检查打印 `not set up:`。已启用插件的检查是：`shell` 开启时即就绪，每个已启用的 harness 在 `PATH` 上找到它的 agent，对 `pi` 来说也可以是 operad 安装的那一份，`dev` 开启时连通每个已注册仓库的 remote（见 [dev 命令](#dev-commands)）。找不到 agent 的 harness、没有 token 的 `telegram`，以及包还没安装的 `terminal`，会打印 `not set up:` 并说明该怎么做，这不算失败。agent 没有登录时的 `claude` 和 `codex`，以及 agent 比 operad 需要的版本旧时的 `claude`、`codex` 和 `pi`，也是这样（`pi` 的检查不要求登录）。没有别的问题时，`init` 以 `0` 退出。遇到真正的失败时它以非零退出：`config.json` 无效、某个已启用的插件加载不了（原因写在 stderr），或者某项检查失败。 |
 | `operad serve` | 无 | 运行此 home 的循环：启动等待、运行 step、提供 HTTP 服务并运行 notify。为每个监听地址打印 `http <url>`，最后打印 `serving <home>`。另一个 `serve` 持有该 home 时退出码为 `4`。 |
 | `operad serve stop` | `--timeout <secs>` | 用 SIGTERM 停止此 home 的 `serve`；见[停止 serve](#stopping-serve)。 |
 | `operad pending` | `--json` | 列出等待人处理的事项：run、step、对象的标题、提示、选项和 action。为空时打印 `nothing is waiting`。 |
@@ -46,10 +46,11 @@ CLI 自身拥有的命令，在下表注明处接受紧跟在命令名之后的 
 | `operad show [<id>]` | `--section <id>`、`--page <label or number>`、`--cursor <c>`、`--full`、`--raw`、`--json`、`--repo <name>` | 给出 id 时：打印该行、它的父对象、它的子对象、各 section 的名称和可用的 action，然后打印第一个 section（或 `--section` 指定的）。不给 id 时：打印最近变化的十个对象和 `operad show <id>`。 |
 | `operad history <id>` | `--json` | 以 [History](#the-history-section) 的形式打印一个 run 的 step，或某个对象的所有 run。若一个裸 id 属于多个对象类型，会因有歧义而被拒绝。 |
 | `operad running` | `--json` | 列出进行中的 run：对象、step、step 耗时、标题、run 的存续时间和排队时间。为空时打印 `nothing is running`。 |
-| `operad flows` | `--json` | 列出已加载的 flow（包括 [`<home>/flows`](home-flows.md) 中的文件，显示为 `home:<file>`）、各自所属的插件（这些文件为 `home`），以及某个 flow 无法启动的原因。为空时打印 `no flows loaded`。 |
-| `operad plugin list` | 无 | 列出已配置的插件及其版本，以及 `enabled` 或 `disabled`。 |
-| `operad plugin add <package>` | 无 | 把一个 npm 插件安装到 home 的插件目录中，并关闭它的安装脚本。`<package>` 是合法的 npm 名称，带确切的 `@version`，或不带版本表示最新版。运行与 `operad plugin check` 相同的检查，然后以关闭状态把它加入 `config.json`。打印包、它的版本、插件声明的名称和版本，以及 `operad plugin enable` 那一行。npm 不允许的名称、不确切的版本、不是 operad 插件的包，以及已被某个已配置插件使用的声明名称，都会被拒绝。 |
-| `operad plugin enable <name>` | 无 | 在下一条命令时启用一个插件；config 中没有的内置插件会被加入。它所需要的、处于关闭状态的内置插件也会一并启用（`dev` 需要 `pool` 和 `shell`）。先打印包安装在运行过程中打印的那些行，然后为它打开的每个插件打印一行 `<name>: enabled`，被需要的插件在前；已经开启的插件不打印。禁用是逐个插件的：`plugin disable pool` 不会关掉 `dev`。启用 `claude` 会安装它的包；`PATH` 上没有 `pi` 时，启用 `pi` 会安装 operad 自己固定版本的 pi。下载失败时会说明，再次运行该命令会重试。 |
+| `operad flows` | `--json` | 列出已加载的 flow（包括 [`<home>/flows`](home-flows.md) 中的文件，显示为 `home:<file>`）、各自所属的插件（这些文件为 `home`），以及某个 flow 无法启动的原因。为空时打印 `no flows loaded`。`--json` 打印每个 flow 及其 step，以及 home 中 flow 的文件，与 [`GET /v1/flows`](http.md#flows) 的条目相同。 |
+| `operad start home:<name>` | `--params <json object>` | 现在启动 home 中的一个 flow 一次；由 `serve` 运行它。打印 `started <run>`。未加载、无法启动或已在运行的 flow，不属于 home 的 flow，以及不是 JSON 对象的 params，都会被拒绝，并给出原因。见[手动启动](home-flows.md#starting-one-by-hand)。 |
+| `operad plugin list` | 无 | 列出已配置的插件及其版本、`enabled` 或 `disabled`，以及一行说明该插件提供什么（它的包没有说明时省略）。config 中没有写的内置插件不会列出；`operad plugin enable <name>` 会加入它。对于开启着、但对应的包 operad 已不再随附（radian）而 home 中又没有它的条目，会显示说明原因和该怎么做的那一行。 |
+| `operad plugin add <package>` | 无 | 把一个 npm 插件安装到 home 的插件目录中，并关闭它的安装脚本。`<package>` 是合法的 npm 名称，带确切的 `@version`，或不带版本表示最新版。运行与 `operad plugin check` 相同的检查，然后以关闭状态把它加入 `config.json`。打印包、它的版本、插件声明的名称和版本，以及 `operad plugin enable` 那一行。npm 不允许的名称、不确切的版本、不是 operad 插件的包，以及已被某个已配置插件使用的声明名称，都会被拒绝。例外是对应的包 operad 已不再随附（radian）而 home 中又没有它的条目，无论开关：会为这个条目安装该包，条目保留它的设置，并保持关闭。 |
+| `operad plugin enable <name>` | 无 | 在下一条命令时启用一个插件；config 中没有的内置插件会被加入。它所需要的、处于关闭状态的内置插件也会一并启用（`dev` 需要 `pool` 和 `shell`）。先打印包安装在运行过程中打印的那些行，然后为它打开的每个插件打印一行 `<name>: enabled`，被需要的插件在前；已经开启的插件不打印。禁用是逐个插件的：`plugin disable pool` 不会关掉 `dev`。启用 `claude` 或 `terminal` 会安装它的包；`PATH` 上没有 `pi` 时，启用 `pi` 会安装 operad 自己固定版本的 pi。下载失败时会说明，再次运行该命令会重试。 |
 | `operad plugin disable <name>` | 无 | 在下一条命令时禁用一个插件。当有 run 正在使用它的某个 step 时拒绝，退出码为 `3`。打印 `<name>: disabled`。 |
 | `operad plugin check <path>` | 无 | 加载一个插件声明，但不启动 run。打印 `<name>: ok` 或问题所在；有问题时退出码为 `1`。 |
 | `operad secret set <plugin> <name>` | 无 | 从终端读取值且不回显，或读取 stdin 的第一行，并存储它。打印 `secret "<name>" set for plugin "<plugin>"`；值从不会被打印。 |
@@ -208,7 +209,7 @@ old code keeps running: <why>`，并显示下面那一项。被搁置的变更�
 - 22:30:04  verify  after reverify  running  2m
 ```
 
-`operad show <id> --section history --full` 会保留每条详情的完整内容。`operad history <id>` 以 UTC 时间打印每个 step；`--json` 为每个 step 打印一个对象，当 id 指向多个 run 时，则为每个 run 打印一个对象。
+`operad show <id> --section history --full` 会保留每条详情的完整内容。`operad history <id>` 以 UTC 时间打印每个 step；`--json` 为每个 step 打印一个对象，当 id 指向多个 run 时，则为每个 run 打印一个对象。请你运行一条命令的问题，会把这条命令单独放在 `asked you` 或 `waiting for you` 下面的一行，从不截断；`--json` 把它放在 `command` 中。
 
 ## 层级 {#levels}
 

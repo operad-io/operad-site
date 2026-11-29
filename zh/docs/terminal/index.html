@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>终端 · operad 文档</title>
+<meta name="description" content="由 operad serve 保留的终端：在任何文件夹中运行任何命令或 shell，只能从这台 Mac 使用。">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://operad.io/zh/docs/terminal/">
+<link rel="alternate" hreflang="en" href="https://operad.io/docs/terminal/">
+<link rel="alternate" hreflang="zh-CN" href="https://operad.io/zh/docs/terminal/">
+<link rel="alternate" hreflang="x-default" href="https://operad.io/docs/terminal/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d11" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="operad">
+<meta property="og:title" content="终端 · operad 文档">
+<meta property="og:description" content="由 operad serve 保留的终端：在任何文件夹中运行任何命令或 shell，只能从这台 Mac 使用。">
+<meta property="og:url" content="https://operad.io/zh/docs/terminal/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://operad.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="终端 · operad 文档">
+<meta name="twitter:description" content="由 operad serve 保留的终端：在任何文件夹中运行任何命令或 shell，只能从这台 Mac 使用。">
+<meta name="twitter:image" content="https://operad.io/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "终端",
+ "description": "由 operad serve 保留的终端：在任何文件夹中运行任何命令或 shell，只能从这台 Mac 使用。",
+ "inLanguage": "zh-CN",
+ "url": "https://operad.io/zh/docs/terminal/",
+ "isPartOf": {
+  "@type": "WebSite",
+  "name": "operad",
+  "url": "https://operad.io/"
+ }
+}
+</script>
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../style.css">
+<link rel="stylesheet" href="../../../docs.css">
+</head>
+<body>
+
+<header class="top board">
+  <a class="tile logo" href="../../../zh/" aria-label="operad，回到首页"><svg viewBox="5 2 38 42" width="30" height="33" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.15"><path d="M23.06 32.49L16.75 22.44M26.40 31.52L26.40 22.98M29.74 32.49L36.05 22.44M13.59 16.28L11.13 10.23M16.23 16.29L18.75 10.23"/><circle cx="26.4" cy="37.8" r="5.7"/><circle cx="14.9" cy="19.5" r="2.9"/><circle cx="26.4" cy="19.5" r="2.9"/><circle cx="37.9" cy="19.5" r="2.9"/><circle cx="9.9" cy="7.2" r="2.7"/><circle cx="20.0" cy="7.2" r="2.7"/></g></svg></a>
+  <nav class="tile links" aria-label="章节">
+    <a href="../../../zh/">首页</a>
+    <a href="../" aria-current="true">文档</a>
+    <a class="gh end" href="https://github.com/operad-io/operad" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    <a class="gh" href="https://x.com/zyinghai" aria-label="X" title="X"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+    <a class="gh lang" href="../../../docs/terminal/" hreflang="en" lang="en" aria-label="English" title="English"><span>EN</span><i>/</i><b>中</b></a>
+  </nav>
+  <a class="tile go" href="../../../zh/#install">开始用</a>
+</header>
+
+<div class="docs">
+  <aside class="tile side" aria-label="文档">
+    <details class="side-nav" open>
+      <summary class="s3">文档</summary>
+      <ul>
+        <li><a href="../">概览</a></li>
+        <li><a href="../quickstart/">快速上手</a></li>
+        <li><a href="../setup-prompt/">Setup Dev</a></li>
+        <li><a href="../config/">config.json</a></li>
+        <li><a href="../dev/">dev.json 和 dev 插件</a></li>
+        <li><a href="../home-flows/">home 中的 flow</a></li>
+        <li><a href="../access/">访问</a></li>
+        <li><a href="../cli/">命令行</a></li>
+        <li><a href="../tui/">终端客户端</a></li>
+        <li><a href="../app/">手机 app</a></li>
+        <li><a href="../http/">HTTP 接口</a></li>
+        <li><a href="../tailscale/">Tailscale</a></li>
+        <li><a href="../mcp/">MCP server</a></li>
+        <li><a href="../chats-and-bots/">chat 和 bot</a></li>
+        <li><a href="../terminal/" aria-current="page">终端</a></li>
+        <li><a href="../memory/">memory 和 wiki</a></li>
+        <li><a href="../telegram/">Telegram</a></li>
+        <li><a href="../notifications/">通知</a></li>
+        <li><a href="../checks/">检查</a></li>
+        <li><a href="../environment/">环境变量</a></li>
+        <li><a href="../troubleshooting/">故障排查</a></li>
+      </ul>
+    </details>
+  </aside>
+  <script>if (matchMedia("(max-width: 900px)").matches) document.querySelector(".side-nav").removeAttribute("open")</script>
+
+  <main class="tile paper doc" id="top">
+<h1 id="terminals">终端</h1>
+<p>终端在一个文件夹中运行一条命令，由 <code>operad serve</code> 保留，所以关掉显示它的窗口之后它还在运行。可以用它在任务的 worktree 中跑开发服务器，在项目文件夹中开一个 shell，或者显示 agent 自己的界面。这一页讲终端做什么；它的路由和事件见 <a href="../../../zh/docs/http/#terminals">HTTP 页</a>。</p>
+<h2 id="turn-it-on">打开它<a class="anchor" href="#turn-it-on" aria-label="链接到本节">#</a></h2>
+<p>新 home 中 <code>terminal</code> 插件是开启的。在之前创建的 home 中，启用它：</p>
+<pre data-ui><code class="lang-sh">operad plugin enable terminal</code></pre>
+<p>如果 <code>serve</code> 没有自己重新加载，就重启它。在安装版的 operad 中，插件的包会下载到 home 中：<code>operad serve</code> 在开始服务后于后台下载，然后重新加载，所以任何一次启动都不用等它。在那之前 <code>terminal</code> 没有设置好（<code>/setup terminal</code>，Setup Terminal）。下载失败会写进 <code>&lt;home&gt;/store/logs/terminal/install.log</code>，并在 <code>serve</code> 下次启动时再试；<code>operad plugin enable terminal</code> 会立即尝试，并说明失败的原因。要关闭终端：<code>operad plugin disable terminal</code>。客户端通过 HTTP 打开终端，所以 <a href="../../../zh/docs/http/#the-http-section"><code>http.enabled</code></a> 必须为 true。没有打开终端的 <code>operad</code> 命令。</p>
+<h2 id="what-you-can-start">可以启动什么<a class="anchor" href="#what-you-can-start" aria-label="链接到本节">#</a></h2>
+<ul><li><strong>任何命令行。</strong> 它在你的登录 shell 中以 <code>$SHELL -ilc &lt;command&gt;</code> 运行，所以能看到你的 shell 设置的 <code>PATH</code> 和变量。<code>TERM</code> 是 <code>xterm-256color</code>。</li><li><strong>一个 shell。</strong> 空的命令行会打开登录 shell 本身。</li><li><strong>一个 agent。</strong> 对 <code>claude</code>、<code>codex</code> 和 <code>pi</code> 中每个已启用、且 agent 在这台机器上的 harness，客户端可以提供一条预先填好的命令行：harness 的 <code>command</code> 设置中的那条；你的 <code>PATH</code> 上没有 pi 时，是 operad 安装的 pi；否则是 agent 的名字。它是一条普通命令：用的是 agent 自己的界面和登录，而不是访问 profile。flow 和 chat 不使用终端。</li></ul>
+<p>文件夹可以是运行 <code>serve</code> 的机器上任何已存在的文件夹，包括你的 home 文件夹，以绝对路径给出（<code>~</code> 不展开）。不存在的文件夹和文件会被拒绝。当它是你用 <code>dev</code> 注册的仓库，或它的某个 git worktree（例如任务的 worktree）时，终端会说明是哪个仓库，这样客户端可以按项目给终端分组。在其他任何文件夹中的终端，包括仓库内部的文件夹，都没有仓库。</p>
+<p>两个 worktree 跑同一个开发服务器时，会争抢它的端口。</p>
+<h2 id="how-a-terminal-ends">终端如何结束<a class="anchor" href="#how-a-terminal-ends" aria-label="链接到本节">#</a></h2>
+<p>没有客户端连接时，终端照样运行。它在以下情况下结束：</p>
+<div class="table-wrap"><table><thead><tr><th>发生了什么</th><th>你看到什么</th></tr></thead><tbody><tr><td>它的命令结束</td><td>终端带着退出码留在列表中（被信号结束时是 128 加上信号编号），直到你关闭它</td></tr><tr><td>你关闭它</td><td>它启动的一切都被停止，它离开列表</td></tr><tr><td>它的文件夹被删除</td><td>它被停止，并显示 <code>stopped because its folder was removed</code></td></tr><tr><td><code>serve</code> 停止或重启</td><td>每个终端都结束，新的 <code>serve</code> 一个也不列出，<code>serve</code> 为加载变更的代码而自己重启时也是这样</td></tr></tbody></table></div>
+<p>命令留下还在运行的东西，例如后台任务，在终端结束之后继续运行。关闭已结束的终端、删除它的文件夹或停止 <code>serve</code> 会停止它。把自己变成守护进程的程序不受影响；在 macOS 上，只由系统自带程序组成的任务找不到。</p>
+<p><code>dev</code> 在 merge 之后清理任务时，任务 worktree 中的终端会在 worktree 被删除之前停止。任务的检查 worktree 中的终端，在 <code>dev</code> 重新创建那个 worktree 时也会被停止。被取消或被拒绝的任务保留它的 worktree，它的终端继续运行。你自己删除的文件夹大约一秒内就会被察觉。</p>
+<p>你自己写在 <a href="../../../zh/docs/dev/#work-review-integration-and-cleanup"><code>dev.hooks.afterMerge</code></a> 中的清理命令，如果写到了 <code>$OPERAD_WORKTREE</code> 或运行 <code>git worktree remove</code>，会先停止它们。</p>
+<h2 id="coming-back">重新连上<a class="anchor" href="#coming-back" aria-label="链接到本节">#</a></h2>
+<p>再次连接的客户端会得到当前屏幕和它上方最多 5000 行，然后是新的输出。当程序打印的速度远远快过读取的速度时，它的部分输出会被略去，<code>serve</code> 的 <code>terminal</code> 插件的日志会说明这一点。</p>
+<h2 id="this-mac-only">只限这台 Mac<a class="anchor" href="#this-mac-only" aria-label="链接到本节">#</a></h2>
+<p>终端就是你机器上的一个 shell。启动终端、在其中输入、调整大小、关闭、任何其他改动，以及读取它的屏幕，都只能从运行 <code>serve</code> 的机器上通过 loopback（<code>http://127.0.0.1:&lt;port&gt;</code>）进行。来自你的网络或 tailnet 的请求，包括经你机器上的代理转发的请求，都会被拒绝。其他设备仍然可以读取列表，其中有每个终端的命令行、文件夹和状态。和任何请求一样，它需要 token。</p>
+    <p class="src"><a href="https://github.com/operad-io/operad/blob/main/docs/user/terminal.md">查看英文原文</a></p>
+    <nav class="pn" aria-label="上一页和下一页">
+      <a class="prev" href="../chats-and-bots/"><small>上一页</small>chat 和 bot</a>
+      <a class="next" href="../memory/"><small>下一页</small>memory 和 wiki</a>
+    </nav>
+  </main>
+  <aside class="tile toc-wrap"><nav class="toc" aria-label="本页目录"><p class="s3">本页目录</p><ul><li class="l2"><a href="#turn-it-on">打开它</a></li><li class="l2"><a href="#what-you-can-start">可以启动什么</a></li><li class="l2"><a href="#how-a-terminal-ends">终端如何结束</a></li><li class="l2"><a href="#coming-back">重新连上</a></li><li class="l2"><a href="#this-mac-only">只限这台 Mac</a></li></ul></nav></aside>
+</div>
+
+<footer class="foot docs-foot">
+  <p class="fnote">operad.io · <a href="../../../zh/">首页</a> · <a href="https://github.com/operad-io/operad">GitHub</a></p>
+</footer>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "31131e39474742c7a407a418f67082aa"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

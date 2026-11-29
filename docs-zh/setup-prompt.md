@@ -4,12 +4,12 @@ description: Setup Dev：让你的 bot 读取一个仓库，并提议为它打�
 
 # Setup Dev {#setup-dev}
 
-Setup Dev（配置开发流程）为一个仓库打开 operad 的 dev。新 home 一开始是个人助理，`dev`、`shell` 和 `pool` 都是关闭的；Setup Dev 让你的 bot 读取仓库的 CI 和脚本，并提议要打开什么。在你批准之前什么都不会改变。
+Setup Dev（配置开发流程）为一个仓库打开 operad 的 dev。新 home 中 `dev`、`shell` 和 `pool` 是开启的（之前创建的 home 可能没有）；Setup Dev 让你的 bot 读取仓库的 CI 和脚本，并提议设置以及要打开什么。在你批准之前什么都不会改变。
 
 可以用下面任意一种方式启动它：
 
 - 在 bot chat 中说出来："set up dev for ~/code/myrepo"。bot 的 agent 知道如何提议。
-- 在 bot chat 中输入 `/setup dev ~/code/myrepo`。每个带有设置指南的插件都以这种方式拥有自己的 Setup <name>；`dev` 是第一个。
+- 在 bot chat 中输入 `/setup dev ~/code/myrepo`。每个带有设置指南的插件都以这种方式拥有自己的 Setup <name>：`dev`，harness `claude`、`codex` 和 `pi`（例如为一个没有设置好的 agent 输入 `/setup codex`），以及包还没安装时的 `terminal`。
 - 从新建对象的入口运行 bot 的 Setup Dev action，并给出仓库的目录，这会打开一个 bot chat，它的第一条消息只显示标题 `Setup Dev (<folder>)`；agent 随这条消息收到下面准备好的 prompt。在命令行上：`operad bot:setup-dev <bot> --path <repository directory>`。
 
 bot 在 chat 的访问级别之下读取仓库并运行它的检查，所以它和任何 chat 一样会询问（见 [access](access.md)）；Setup Dev 不给它额外的权限。它自己不写 `.operad/dev.json`。它提出提议，你会看到该仓库的一个 pending 项。`Review` 显示将要打开的插件（`dev`、`shell` 和 `pool` 中处于关闭状态的那些）、将要写入的 `.operad/dev.json`，以及它所替换的文件（如果有的话）。`approve` 打开这些插件、写入文件并注册仓库，所以稍后在 `serve` reload 之后，`operad dev repo list` 就会显示它。`reject` 不改变任何东西。
@@ -35,7 +35,7 @@ and https://operad.io/llms.txt.
    repository with no git remote are all fine: do not run `git` in a folder that is not a
    repository, do not ask me about git, and leave `remote` out of the file. If <repository directory> is
    inside another git repository, tell me that repository's folder and stop. Check which
-   agents are on PATH: `claude`, `pi`, `radian`. When none is, operad's own pi is the agent.
+   agents are on PATH: `claude`, `pi`. When none is, operad's own pi is the agent.
 
 2. Find this repo's checks. Read CI config (.github/workflows, .gitlab-ci.yml, ...), the
    Makefile, package.json scripts, pyproject, Cargo.toml or whatever applies. Choose the
@@ -75,7 +75,7 @@ and https://operad.io/llms.txt.
 
    - Workers and reviewer: use agents that are actually installed. If two or more are
      installed, use a different one for the reviewer than for the worker. `use` is
-     `<plugin>/<step>`, such as `claude/agent`, `pi/agent`, `radian/agent`.
+     `<plugin>/<step>`, such as `claude/agent`, `pi/agent`, `codex/agent`.
    - `workIn` is `"branch"` for the first way and `"worktree"` for the second. Never write
      those two words to me; they belong only in the file. With `"branch"`, leave out
      `concurrency` (it is one at a time).

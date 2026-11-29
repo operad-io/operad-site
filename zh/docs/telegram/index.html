@@ -78,6 +78,7 @@
         <li><a href="../tailscale/">Tailscale</a></li>
         <li><a href="../mcp/">MCP server</a></li>
         <li><a href="../chats-and-bots/">chat 和 bot</a></li>
+        <li><a href="../terminal/">终端</a></li>
         <li><a href="../memory/">memory 和 wiki</a></li>
         <li><a href="../telegram/" aria-current="page">Telegram</a></li>
         <li><a href="../notifications/">通知</a></li>
@@ -91,7 +92,7 @@
 
   <main class="tile paper doc" id="top">
 <h1 id="telegram">Telegram</h1>
-<p><code>telegram</code> 插件让你从 Telegram 给 bot 写消息，并在那里回答等待人处理的事项。你发的消息会在某个 bot 上打开一个 <a href="../../../zh/docs/chats-and-bots/">chat</a>；bot 的回复回到 Telegram；agent 提出的问题会作为一条消息送达，每个选项对应一个按钮。它是可选的，只在 <code>operad serve</code> 运行时工作。</p>
+<p><code>telegram</code> 插件让你从 Telegram 给 bot 写消息，并在那里回答等待人处理的事项。你发的消息会在某个 bot 上打开一个 <a href="../../../zh/docs/chats-and-bots/">chat</a>；bot 的回复回到 Telegram；agent 提出的问题会作为一条消息送达，每个选项对应一个按钮。新 home 中它是开启的；在有 token 之前它什么也不做，并且只在 <code>operad serve</code> 运行时工作。</p>
 <h2 id="why-it-exists">为什么需要它<a class="anchor" href="#why-it-exists" aria-label="链接到本节">#</a></h2>
 <p>手机 app 和终端不一定随手可用，而 Telegram 总是在手边。这个插件把同样的 chat 和同样的 pending 项放进你本来就开着的对话里。没有任何东西是副本：chat 就是 app 里显示的那个 chat，在 Telegram 里回答的事项，在所有地方都算已回答。</p>
 <h2 id="set-it-up">设置<a class="anchor" href="#set-it-up" aria-label="链接到本节">#</a></h2>
@@ -115,7 +116,7 @@
 <p>密钥是 <code>token</code>，用 <code>operad secret set telegram token</code> 设置。</p>
 <h2 id="what-a-listed-user-can-do">已列出的用户能做什么<a class="anchor" href="#what-a-listed-user-can-do" aria-label="链接到本节">#</a></h2>
 <p>id 在 <code>telegram.users</code> 中的用户，在与 bot 的私聊中：</p>
-<ul><li>向 chat 写消息。第一条消息在 <code>telegram.bot</code> 指定的 bot 上打开一个 chat，并把它绑定到该 Telegram 对话；之后的消息进入同一个 chat。每个已列出的用户都有自己的 chat。chat 关闭后，下一条消息会打开新的 chat。这条消息是你的：它算作由你写出，发送者是你的 Telegram user id，run 的 history 会注明是哪条 Telegram 消息启动了它。</li><li>点按钮回答问题。一次点按算作你的回答，以你的 Telegram user id 给出；当 action 要求确认时，它也算作确认。</li><li>通过回复消息来回答需要文字的事项，例如 reject 或没有选项的问题。如果有多个这样的 action，回复以 action 的名称加冒号开头，例如 <code>reject:</code>。不是对这类事项的回复的文字，是发给 chat 的普通消息。</li><li>回答 <code>telegram.pending</code> 中列出的插件的事项。设为 <code>[&quot;dev&quot;]</code> 时，<code>dev</code> 插件的 merge 和 confirm 事项可以从 Telegram 回答。</li><li>输入 <code>/pending</code> 查看现在有哪些事项在等人处理，来自每个插件，不管 <code>telegram.pending</code> 列了什么。每个事项以<a href="#what-is-sent">会发送什么</a>中描述的那种消息送达，已经在该对话中打开着的事项不会再发一次。</li><li>输入命令，例如 <code>/model sonnet</code>、<code>/effort high</code>、<code>/close</code> 或 <code>/help</code>。它立即运行，在 chat 的 transcript 中留下一条记录，永远不会到达 agent。接受一个选项的命令在不带选项发送时，会用按钮来回应。</li></ul>
+<ul><li>向 chat 写消息。第一条消息在 <code>telegram.bot</code> 指定的 bot 上打开一个 chat，并把它绑定到该 Telegram 对话；之后的消息进入同一个 chat。每个已列出的用户都有自己的 chat。chat 关闭后，下一条消息会打开新的 chat。这条消息是你的：它算作由你写出，发送者是你的 Telegram user id，run 的 history 会注明是哪条 Telegram 消息启动了它。</li><li>点按钮回答问题。一次点按算作你的回答，以你的 Telegram user id 给出；当 action 要求确认时，它也算作确认。带有一条要你运行的命令的问题（例如 pi 的登录），会把这条命令放在问题下方单独的一段。</li><li>通过回复消息来回答需要文字的事项，例如 reject 或没有选项的问题。如果有多个这样的 action，回复以 action 的名称加冒号开头，例如 <code>reject:</code>。不是对这类事项的回复的文字，是发给 chat 的普通消息。</li><li>回答 <code>telegram.pending</code> 中列出的插件的事项。设为 <code>[&quot;dev&quot;]</code> 时，<code>dev</code> 插件的 merge 和 confirm 事项可以从 Telegram 回答。</li><li>输入 <code>/pending</code> 查看现在有哪些事项在等人处理，来自每个插件，不管 <code>telegram.pending</code> 列了什么。每个事项以<a href="#what-is-sent">会发送什么</a>中描述的那种消息送达，已经在该对话中打开着的事项不会再发一次。</li><li>输入命令，例如 <code>/model sonnet</code>、<code>/effort high</code>、<code>/close</code> 或 <code>/help</code>。它立即运行，在 chat 的 transcript 中留下一条记录，永远不会到达 agent。接受一个选项的命令在不带选项发送时，会用按钮来回应。</li></ul>
 <p>其他人什么都做不了。未列出的用户发来的消息，以及群组中的每一条消息，都会被记录，但不作任何回应：不会打开 chat，也不会启动任何东西。未列出的用户的点按不算数。</p>
 <h2 id="commands">命令<a class="anchor" href="#commands" aria-label="链接到本节">#</a></h2>
 <p>Telegram 在消息输入框下方显示 chat 的命令：要输入的名称，以及 action 声明的那一行描述。这个列表跟随 chat；chat 关闭后没有可用的命令，新的 chat 会把列表带回来。名称不被 Telegram 菜单接受的命令（菜单只接受小写字母、数字和下划线，最多 32 个字符）不会出现在菜单里，但输入它时仍然会运行。</p>
@@ -126,7 +127,7 @@
 <h2 id="restarting">重启<a class="anchor" href="#restarting" aria-label="链接到本节">#</a></h2>
 <p>插件把它已读取和已发送的内容保存在 <code>&lt;home&gt;/telegram/</code> 下。<code>serve</code> 停止后再启动，不会有消息被写两次，不会有回复被发两次，也不会有遗漏。已停止的进程留下的进度消息会在下一次启动时删除。</p>
 <h2 id="when-it-does-not-work">无法工作时<a class="anchor" href="#when-it-does-not-work" aria-label="链接到本节">#</a></h2>
-<ul><li><code>the telegram plugin has no token</code>：运行 <code>operad secret set telegram token</code>。</li><li>bot 不回应任何人：该 id 不在 <code>telegram.users</code> 中，或消息是在群组里发的。</li><li>来自 bot 的消息不再到达，而另一个程序使用同一个 token：为 operad 单独做一个 bot。</li></ul>
+<ul><li><code>not set up: the telegram plugin has no token</code>（来自 <code>operad init</code>，也在插件的日志中）：运行 <code>operad secret set telegram token</code>，然后重启 <code>serve</code>。</li><li>bot 不回应任何人：该 id 不在 <code>telegram.users</code> 中，或消息是在群组里发的。</li><li>来自 bot 的消息不再到达，而另一个程序使用同一个 token：为 operad 单独做一个 bot。</li></ul>
     <p class="src"><a href="https://github.com/operad-io/operad/blob/main/docs/user/telegram.md">查看英文原文</a></p>
     <nav class="pn" aria-label="上一页和下一页">
       <a class="prev" href="../memory/"><small>上一页</small>memory 和 wiki</a>

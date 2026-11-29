@@ -20,4 +20,4 @@ missing heading id, a link that no longer matches. It cannot judge the wording.
 Then run `node scripts/build-docs.mjs ../operad/docs/user` and commit `docs-zh/`
 and the generated `zh/docs/` together.
 
-Last translated from operad at `29f3d543` (Routines, where a task works, set up git here, flows in the home, the memory regression set).
+Last translated from operad at `cb8cf415` (0.5.1: the Terminal page, pi installed at start, sign-in messages for failed replies, radian no longer shipped, model names).

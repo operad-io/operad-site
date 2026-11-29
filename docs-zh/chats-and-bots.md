@@ -37,7 +37,7 @@ operad chat:send C-0001 --note "why does the gate fail on main?"
 operad show C-0001 --section transcript
 ```
 
-`dev:chat` 提供 `claude` 和 `pi` 作为 agent（省略 `--agent` 时用第一个已加载的）：它们可以在工具调用开始前拦下它，只读 chat 需要这一点。`radian` 在这里不能作为 agent，只用于 bot chat。仓库 chat 从 `plan` 开始；bot chat 从 bot 的 `bot.bots.<name>.accessLevel` 开始（未设置时为 `ask`），定时任务的运行除外，它从 `full` 开始。访问级别在 chat 中用 `/access <level>` 更改（见[访问级别](#access-level)）。`bot:chat` 提供所有已加载的 agent；它的默认值是 bot 的 `harness`，否则是第一个已加载的。
+`dev:chat` 提供 `claude` 和 `pi` 作为 agent（省略 `--agent` 时用第一个已加载的）：它们可以在工具调用开始前拦下它，只读 chat 需要这一点。仓库 chat 从 `plan` 开始；bot chat 从 bot 的 `bot.bots.<name>.accessLevel` 开始（未设置时为 `ask`），定时任务的运行除外，它从 `full` 开始。访问级别在 chat 中用 `/access <level>` 更改（见[访问级别](#access-level)）。`bot:chat` 提供所有已加载的 agent；它的默认值是 bot 的 `harness`，否则是第一个已加载的。
 
 chat 有这些 action：
 
@@ -63,7 +63,17 @@ chat 的 skill 也以 `/name rest` 的形式输入。bot chat 可以输入它的
 
 消息是一个事件：来源为 `ios`、`telegram`、`cli`、`tui` 或 `other`，key 是消息 id，对象是 chat。定时任务的第一条消息来源是 `bot`，bot 插件自己的规则会为它启动 `chat:reply`。`chat` 插件自己的规则会为客户端来源自动启动 `chat:reply`；你在 `triggers.json` 中写的、来源和类型相同的规则会替换它。回复从 chat 自己的记录中读取尚未被任何回复回答的消息，继续 agent 会话，记录回复，并且在仍有新消息等待时再来一轮（最多 20 轮）。回复期间发来的普通消息，会在同一次回复里交给能在运行中途接收消息的 agent；命令仍然立即运行，永远不会到达 agent。重启之后，已经记录的回复不会再给一次。
 
-`transcript` 部分是实时的：它显示用户消息、agent 的中间文本、`Thinking`、带结果的工具调用、耗时和简短输出，以及最终回复。它按发生的顺序显示一次回复的各行和回复期间取走的消息：agent 在这条消息之前做的事留在它上方，之后做的事留在它下方，而启动这次回复的消息留在所有这些的上方。回复没有取走的消息等下一轮，显示在已完成的回复下方。较早的 chat 如果各行记录时没有时间，就保持记录时的顺序。它还带有 agent 的上下文有多满（`used`、已知时模型的 `window`，以及 `model`），取自上一次完成的回复；chat 的对象视图带有同样的 `context`。新会话在下一次回复之前不带它。客户端用已批准的词 **Context used** 和 **上下文用量** 标注它。失败的回复会留下一行，说明它失败了以及原因，这样失败不会被误认为是回复慢。工具输出在 transcript 中会被截断；完整输出在 chat 目录下的一个文件中。仍在写的回复会把它尚未完成的文本和 thinking 显示为 `tail`；`mark` 和 `after` 让客户端只追加已完成的部分（见[读取一个部分](http.md#reading-a-section)）。`pi` chat 等待重试失败的模型请求时，实时部分还带有 `retry`：第几次尝试、一共几次、下一次何时开始以及提供方给出的原因，这样客户端可以倒计时。这些记录不依赖 agent 自己的会话文件，所以被清理或压缩的会话不会抹掉 chat 的 history；agent 的上下文仍然属于 agent，它继续自己的会话。
+`transcript` 部分是实时的：它显示用户消息、agent 的中间文本、`Thinking`、带结果的工具调用、耗时和简短输出，以及最终回复。它按发生的顺序显示一次回复的各行和回复期间取走的消息：agent 在这条消息之前做的事留在它上方，之后做的事留在它下方，而启动这次回复的消息留在所有这些的上方。回复没有取走的消息等下一轮，显示在已完成的回复下方。较早的 chat 如果各行记录时没有时间，就保持记录时的顺序。它还带有 agent 的上下文有多满（`used`、已知时模型的 `window`，以及 `model`），取自上一次完成的回复；chat 的对象视图带有同样的 `context`。新会话在下一次回复之前不带它。客户端用已批准的词 **Context used** 和 **上下文用量** 标注它。失败的回复会留下一行，说明它失败了以及原因，这样失败不会被误认为是回复慢。
+
+agent 没有登录到模型时，这一行会说明这一点并指出接下来怎么做，代替 agent 自己的文字：
+
+```text
+The reply failed: bot "default" is not signed in to a model. Log in with `operad bot:login default`.
+```
+
+对于 operad 无法替它登录的 agent（`claude`、`codex`），这一行改为指出该 agent 自己的命令，例如 ``Sign in with `claude auth login`.``。没有 bot 的 chat 在 bot 的位置写出 agent（`the agent "pi"`）。登录之后，`chat:retry` 会重新回答那条消息。客户端从 transcript 的数据中读到同样的内容，可以提供一个 Log in 按钮（见 [chat 的失败回复](http.md#a-chats-failed-replies)）。能识别的是 `claude`、`codex` 和 `pi`；用 `radian`（operad 不随附它）时，或者 pi 无法判断是凭据过期还是网络出了问题时，这一行带的是 agent 自己的文字。
+
+工具输出在 transcript 中会被截断；完整输出在 chat 目录下的一个文件中。仍在写的回复会把它尚未完成的文本和 thinking 显示为 `tail`；`mark` 和 `after` 让客户端只追加已完成的部分（见[读取一个部分](http.md#reading-a-section)）。`pi` chat 等待重试失败的模型请求时，实时部分还带有 `retry`：第几次尝试、一共几次、下一次何时开始以及提供方给出的原因，这样客户端可以倒计时。这些记录不依赖 agent 自己的会话文件，所以被清理或压缩的会话不会抹掉 chat 的 history；agent 的上下文仍然属于 agent，它继续自己的会话。
 
 `pi` chat 在一次回复之后，当上下文达到模型窗口的四分之三时会压缩它。如果压缩后的上下文仍然占满这么多，chat 不会一次又一次地压缩：你的下一条消息会失败，并用一行说明这个 chat 太满，无法继续。发送 `/new` 开始一个新的会话。
 
@@ -114,7 +124,7 @@ bot 由某个已有 bot 上的 `bot:create` action 创建。它接受新 bot 的
 | `bot.bots.<name>.model` | 字符串 | agent 的默认值 | chat 的 agent 所列出的模型 | 新 chat 开始时；未列出的模型按名称被拒绝。chat 之后可以用 `chat:model` 更改。 |
 | `bot.bots.<name>.effort` | 字符串 | agent 的默认值 | chat 的 agent 所列出的 effort | 新 chat 开始时；未列出的 effort 按名称被拒绝。chat 之后可以用 `chat:effort` 更改。 |
 | `bot.bots.<name>.speaker` | 字符串 | `chat.speaker` | 任何非空字符串 | 每次回复：transcript 如何标注模型的消息。 |
-| `bot.bots.<name>.mcpServers` | 对象 | `{}` | 每个本地 MCP server 名称一个条目 | 在原生接受 MCP server 的 agent（`claude`、`radian`）上的 chat，每次回复时；只有设置了 `digest` 的 server 才会挂载。`pi` 目前不挂载它们。 |
+| `bot.bots.<name>.mcpServers` | 对象 | `{}` | 每个本地 MCP server 名称一个条目 | 在原生接受 MCP server 的 agent（`claude`）上的 chat，每次回复时；只有设置了 `digest` 的 server 才会挂载。`pi` 目前不挂载它们。 |
 | `bot.bots.<name>.mcpServers.<name>` | 对象 | 无 | 下面的 key | 一个本地 server。名称由小写字母、数字和 `-` 组成，各部分之间可以有单个 `_`；`operad` 是保留名称。 |
 | `bot.bots.<name>.mcpServers.<name>.command` | 字符串 | 必填 | 启动 server 的程序 | 提议该 server 时，以及 chat 启动它时。 |
 | `bot.bots.<name>.mcpServers.<name>.args` | 字符串数组 | `[]` | server 的参数 | 提议该 server 时，以及 chat 启动它时。 |
@@ -150,8 +160,6 @@ bot 有 `useOwnSettings`，标题是 **Use my own agent settings**，默认关�
 **pi。** 你的 pi 设置和资源，来自你的 pi 目录（`~/.pi/agent`，或 pi 的 `PI_CODING_AGENT_DIR` 所指的目录）：设置、上下文文件（pi 的全局 `AGENTS.md`，以及 pi 从工作目录找到的那些）、skill、提示模板和扩展。不会有任何东西被复制到 operad 的目录。会话仍然是 operad 的，位于 operad home 之下，所以 chat 仍然能找到它；模型和登录像以前一样是你的。operad 的内联扩展和工具都保留，bot 列出的 skill 优先于你的 pi 中同名的 skill。每次工具调用，包括来自你的扩展所添加工具的调用，在运行之前都在 `tool_call` hook 中由访问 profile 判断；profile 有规则而又无法检查的工具会被拒绝。扩展还会在 worker 进程中运行它自己的代码：它在加载时运行的代码、它自己的子进程和它自己的网络调用不是工具调用，profile 拦不住。你的 pi 的压缩设置保持关闭。chat 回复会打开 pi 的自动重试，你的 pi 设置写明了尝试次数和延迟时就用它们，否则用 pi 的默认值；任务则保持关闭。
 
 **codex。** 无论开关是开还是关，Codex 都读取你自己的 Codex 配置，因为 bot 启动的是你自己的 `codex app-server`：`~/.codex/config.toml` 及其模型默认值、hook、规则和 MCP server，Codex 读取的 `AGENTS.md` 指令文件，以及它在那里应用的项目设置。operad 加上它的线程沙箱、批准策略和 MCP server。这个开关在这里不改变任何东西。访问 profile 回答 Codex 向 operad 询问的批准；留在 Codex 自己沙箱内的命令受该沙箱约束，而不受 profile 约束。
-
-**radian。** 无论开关是开还是关，Radian 都读取你自己的 radian 配置，因为 bot 运行的是你的 `radian exec`：`RADIAN_CONFIG` 或 `~/.radian/config/config.toml` 及其模型、权限、skill、hook 和 MCP server，它发现的全局和项目上下文文件（`AGENTS.md` 和它读取的其他名称），以及受信任的项目资源。operad 给它一份该配置的副本，其中带有 operad 的 `PreToolUse` hook 和 operad 自己的 MCP 配置。这个开关在这里不改变任何东西。
 
 ### bot 对象和 proposal {#bot-objects-and-proposals}
 

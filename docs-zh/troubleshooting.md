@@ -20,7 +20,7 @@ description: 出问题时：operad 打印的每条需要你处理的消息，以
 | `operad: no run "<id>"` | `run-internal` 指名了一个不存在的 run。 | 该命令是内部命令；请通过 `serve` 和 `pending` 启动工作。 |
 | `operad: run "<id>": flow "<flow>" is not loaded` | 该 run 使用的 flow，其插件被禁用或缺失。 | `operad plugin list`，启用该插件，然后 `operad serve`。 |
 | `operad: plugin "<name>" is disabled` | 该命令或 action 属于一个被禁用的插件。 | `operad plugin enable <name>`。 |
-| `operad: plugins.<name>: no such plugin` | `plugin enable` 或 `disable` 指名了配置不认识的名称。 | 使用已配置的名称，或一个随附、尚未在配置中、且 `plugin enable` 可以添加的插件：`shell`、`dev`、`pool`、`pi`、`claude`、`codex` 和 `telegram`，以及对于在新 home 启用它们之前创建的 home 而言的 `bot` 和 `memory`。 |
+| `operad: plugins.<name>: no such plugin` | `plugin enable` 或 `disable` 指名了配置不认识的名称。 | 使用已配置的名称，或一个随附、尚未在配置中、且 `plugin enable` 可以添加的插件：`shell`、`dev`、`pool`、`pi`、`claude`、`codex`、`telegram`、`terminal`、`cron`，以及 `bot` 和 `memory`。 |
 | `operad: cannot disable "<name>": run "<id>" (<step>) is active` | 有 run 正在使用该插件的 step。 | 等该 run 结束，或取消它，然后禁用该插件。 |
 | `operad: lock <path>: run <pid> is still alive`（退出码 4） | 另一个进程持有 home 或某个 run 的锁。 | 等它结束，或用 `operad serve stop` 停止持有它的 `serve`。 |
 | `operad: secret set: no value was read` | 终端或 stdin 没有给出值。 | 再运行一次并输入值，或通过管道传入一行。 |
@@ -36,7 +36,10 @@ description: 出问题时：operad 打印的每条需要你处理的消息，以
 | 消息 | 含义 | 处理 |
 |---|---|---|
 | `operad: lock <home>/serve.lock: run <pid> is still alive`（退出码 4） | 这个 home 已经有一个 `serve` 在运行。 | 使用正在运行的那个，或 `operad serve stop`。 |
-| `Failed to start server. Is port <port> in use?` | 配置的地址和端口已被占用。 | 释放该端口，或修改 `http.port`/`http.listen`；`operad tui --url <url>` 可以连到另一个。 |
+| `http: cannot listen on <address> port <port>: Failed to start server. Is port <port> in use?` | `serve` 无法打开那个地址和端口，通常是因为另一个程序占着它。 | 释放该端口，或修改 `http.port`/`http.listen`；`operad tui --url <url>` 可以连到另一个。 |
+| `http: <address> is not on this machine now; serve does not listen there; restart serve once it is` | 来自 `serve` 的警告，在 `operad doctor` 中也是一行不带 `http:` 的 `ok`：`http.listen` 中的某个地址不在了，例如某个网络断开了。`serve` 在其余地址上监听。 | 连上那个网络，然后重启 `serve`（先 `operad serve stop`，再 `operad serve`），或者把该地址从 `http.listen` 中去掉。 |
+| `http: <addresses> are not on this machine now; there is no address left to listen on`（只有一个地址时为 `is`） | 本机没有 `http.listen` 中的任何地址，所以 `serve` 无法打开接口。`operad doctor` 把它报告为 problem。 | 连上其中一个网络，或修改 `http.listen`，然后运行 `operad serve`。 |
+| `<address> is on this machine but serve does not answer there; restart serve if the address came back after serve started` | `operad doctor` 的一行 `ok`：`serve` 在另一个地址上响应，在这个地址上不响应。 | 重启 `serve`；如果这一行还在，检查是否有别的东西在该地址上占着这个端口或拦住了它。 |
 | `http.listen: "<address>" is a wildcard address; name each address to listen on` | `http.listen` 写了 `0.0.0.0` 或 `::`。 | 明确写出每个地址（loopback、私有、link-local 或 Tailscale）。 |
 | `http.listen: "<address>" is not a loopback, private, link-local or Tailscale address` | 该地址是公网地址，或不是 IP 字面量。 | 使用允许的地址，或通过 Tailscale 访问该 home。 |
 | `http.listen: needs at least one address` | 数组为空。 | 省略该键以使用 `["127.0.0.1"]`，或写出一个地址。 |
@@ -63,6 +66,7 @@ description: 出问题时：operad 打印的每条需要你处理的消息，以
 | `unknown theme "<name>"; the themes are <names> in <file>` | `tui.json` 指名了未知的主题。 | 从列表中选一个名称，或创建 `themes/<name>.json`。 |
 | `unknown theme "<name>"; the themes are <names> given with --theme` | `--theme` 指名了未知的主题。 | 从列表中选一个名称，或去掉该 flag。 |
 | `reserved keys ignored: <key> (<action>, <source>), …` | `keys.json` 或某个插件绑定了 TUI 保留的键。 | 换一个键；该 action 仍可在 `:` 面板中使用。 |
+| `<addresses> are not on this machine now; there is no address left to listen on; set http.listen in config.json or pass --url`（只有一个地址时为 `is`） | 本机没有 `http.listen` 中的任何地址。 | 连上其中一个网络，修改 `http.listen`，或传入 `--url`。 |
 | `starting operad serve (log: <path>)` 之后出现指向 `serve.log` 的错误 | TUI 尝试启动 `serve`，但失败了。 | 读 `serve.log` 的最后几行（其中可能有插件输出）；修正问题，然后重新启动。 |
 | 没有 `serve` 持有该 home 且给了 `--no-start` 时的 `no server at <url> …` | `--no-start` 阻止启动。 | 自己启动 `operad serve`，或去掉 `--no-start`。 |
 
@@ -76,6 +80,7 @@ description: 出问题时：operad 打印的每条需要你处理的消息，以
 | `pair needs "http.enabled" in config.json` | HTTP 已关闭。 | 把 `http.enabled` 设为 `true` 并重启 `serve`。 |
 | `http.listen has only loopback addresses, which a phone cannot reach; add one or pass --url` | app 无法连到 loopback 地址。 | 在 `http.listen` 中加入私有地址，或通过 Tailscale 提供 HTTPS，并用 `--url` 传入它的 `https://<machine>.<tailnet>.ts.net` 名称；见 [Tailscale](tailscale.md)。 |
 | `the server cannot be reached at http://100.x.y.z:<port>`，且该地址是 Tailscale 地址 | app 连不到纯 HTTP 的 Tailscale 地址，即使 `serve` 在它上面监听。 | 用 `tailscale serve` 提供 HTTPS，并用 `https://<machine>.<tailnet>.ts.net` 名称配对；见 [Tailscale](tailscale.md)。 |
+| `<addresses> are not on this machine now, so a phone cannot reach it; connect that network or pass --url`（只有一个地址时为 `is`） | 除了 loopback 地址，`pair` 只找到本机没有的地址。 | 连上那个网络，或传入 `--url`。 |
 | `http.port is 0; set a port in config.json or pass --url` | 所选端口是动态的。 | 设置固定的 `http.port`，或传入 `--url`。 |
 | `--url must be an http or https URL` | 缺少协议或协议有误。 | 使用 `http://…` 或 `https://…`。 |
 | `--url must be an http or https URL without credentials or a query` | URL 带有用户、密码、query 或 fragment。 | 只传入基础 URL。 |
@@ -131,7 +136,7 @@ description: 出问题时：operad 打印的每条需要你处理的消息，以
 | `task is <phase>; only proposed or ready tasks can change` | 该任务已经开始。 | 在第一次 attempt 之前修改它。 |
 | `there is no bot "<name>"` | 该 bot 不在 `plugins.bot.settings.bots` 中。 | 添加它，然后重试。 |
 | `bot "<name>": a name is lowercase letters, digits, "-" and "_", and starts with a letter or digit` | 该 bot 名称不被允许。 | 重命名。 |
-| `agent "<name>" is not loaded; the loaded ones are: …` | bot 的 agent 或 `--agent` 没有加载。 | `operad plugin enable <name>`（`claude`、`pi`、`radian` 之一）。 |
+| `agent "<name>" is not loaded; the loaded ones are: …` | bot 的 agent 或 `--agent` 没有加载。 | `operad plugin enable <name>`（`claude`、`codex`、`pi` 之一）。 |
 | `MCP server "<name>": a name is lowercase letters, digits and "-", with single "_" between parts` | 该服务器名称不被允许。 | 重命名；`operad` 保留给 operad 自己的服务器。 |
 | `"<spec>" is not pinned (<why>). Pin an exact version …` | 包命令指名了 tag 或版本范围。 | 写出确切版本，如 `name@1.2.3`。 |
 | `a remote server (an address) cannot be registered yet; only a local one, a command with arguments` | 粘贴的条目是一个 URL。 | 使用本地命令。 |

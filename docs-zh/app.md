@@ -33,7 +33,7 @@ Scan this in the operad app:
 <a QR code>
 ```
 
-URL 是 `http://<address>:<port>`，其中地址取 `http.listen` 中第一个非 loopback 的条目。传入 `--url <base url>` 可以指定另一个地址，例如 `tailscale serve` 在 Tailscale 网络上给出的 HTTPS 名称（`operad pair --url https://mac.tail1234.ts.net`；见 [Tailscale](tailscale.md)）；它必须是不带凭据和 query 的 `http` 或 `https` URL。QR 码编码的是 `operad://pair?url=<url>&token=<token>`。它要求 `http.enabled` 为 true，没有 `--url` 时还要求 `http.listen` 中有非 loopback 的地址。在默认的 `http` 值下，`pair` 会指出 `http.listen` 只有 loopback 地址，并要求提供一个地址或 `--url`；只有它为 false 时才会提到 `http.enabled`。
+URL 是 `http://<address>:<port>`，其中地址取 `http.listen` 中本机当前拥有的第一个非 loopback 条目；本机一个都没有时，`pair` 会列出它们，并请你连上那个网络或传入 `--url`。传入 `--url <base url>` 可以指定另一个地址，例如 `tailscale serve` 在 Tailscale 网络上给出的 HTTPS 名称（`operad pair --url https://mac.tail1234.ts.net`；见 [Tailscale](tailscale.md)）；它必须是不带凭据和 query 的 `http` 或 `https` URL。QR 码编码的是 `operad://pair?url=<url>&token=<token>`。它要求 `http.enabled` 为 true，没有 `--url` 时还要求 `http.listen` 中有非 loopback 的地址。在默认的 `http` 值下，`pair` 会指出 `http.listen` 只有 loopback 地址，并要求提供一个地址或 `--url`；只有它为 false 时才会提到 `http.enabled`。
 
 `pair` 是唯一会打印 token 的命令。当它的输出不是终端时它会拒绝，因此管道或日志永远收不到 token；`--show-token` 会覆盖这一点，把 `url`、`token` 和配对的 `link` 作为普通行打印，不带 QR 码。如果你把 token 粘贴到了任何地方，请用 `operad http token rotate` 轮换它；运行中的 `serve` 会立即拒绝旧 token，并关闭用它打开的流。
 
@@ -70,7 +70,7 @@ chat 是与 agent 的一段长对话。**Chat** tab 列出已打开的 chat，�
 
 新建 chat 的入口在 Chat tab 上，而不在仓库页或 bot 页上。它要求填写父对象（仓库或 bot）、agent、model、effort 和标题；标题可选，省略时取自第一条消息。第一条消息才会创建 chat：打开新建 chat 页后不发消息就离开，不会留下空的 chat。app 用这些参数和第一条消息，一步调用父对象的创建 action（仓库用 `dev:chat`，bot 用 `bot:chat`），然后打开返回的 chat。
 
-- **Agent**：已加载时可选 `claude`、`pi` 或 `radian`。仓库 chat 只提供能在工具调用开始之前拦下它的 agent（`claude` 和 `pi`），因为它默认是只读的；`radian` 只提供给 bot chat。chat 开始后不能更换 agent；要更换就新建一个 chat。
+- **Agent**：已加载时可选 `claude`、`codex` 或 `pi`。仓库 chat 只提供 `claude` 和 `pi`：它们能在工具调用开始之前拦下它，而这个 chat 默认是只读的。chat 开始后不能更换 agent；要更换就新建一个 chat。
 - **Model** 和 **effort**：列表和默认值来自所选的 agent。没有列出这两者的 agent 没有可选的 model 或 effort，该字段不显示。chat 可以随时更改它的 model 或 effort；更改在下一条回复时生效。
 
 chat 的行和页面显示 agent，已知时还显示 model 和 effort。agent 报告累计费用时，页面也会显示。
@@ -89,7 +89,7 @@ transcript 中的工具输出会被截断；agent 可以从 chat 的目录中读
 
 ### bot chat {#a-bot-chat}
 
-bot 上的 chat 使用该 bot 的工作目录、skill 和访问 profile；bot 的设置在每次回复时都会重新读取，因此收紧访问权限或添加 skill 无需新建 chat 即可生效。如果 agent 原生支持 MCP 服务器（`claude` 和 `radian` 支持；`pi` 暂不支持），bot chat 可以使用该 bot 列出的本地 MCP 服务器。工具发生变化的服务器，在用户于 Pending 中批准该变化之前不会被挂载。
+bot 上的 chat 使用该 bot 的工作目录、skill 和访问 profile；bot 的设置在每次回复时都会重新读取，因此收紧访问权限或添加 skill 无需新建 chat 即可生效。如果 agent 原生支持 MCP 服务器（`claude` 支持；`pi` 暂不支持），bot chat 可以使用该 bot 列出的本地 MCP 服务器。工具发生变化的服务器，在用户于 Pending 中批准该变化之前不会被挂载。
 
 ### 访问级别 {#access-level}
 

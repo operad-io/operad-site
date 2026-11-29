@@ -12,7 +12,7 @@ app 和终端客户端运行在与 `operad serve` 不同的设备或进程上，
 
 ## 它如何工作 {#how-it-works}
 
-1. 当 `http.enabled` 为 true 时，`operad serve` 在 `http.port` 上绑定 [`http.listen`](#the-http-section) 中的地址，并为每个地址打印 `http <url>`。第一次启动会在 `secrets/http.json` 中创建 bearer token。
+1. 当 `http.enabled` 为 true 时，`operad serve` 在 `http.port` 上绑定 [`http.listen`](#the-http-section) 中的地址，并为每个地址打印 `http <url>`。机器当时没有的地址会被跳过并给出警告，`serve` 在重启或重新加载之前不会再接管它；一个地址都没有时，它无法打开接口。第一次启动会在 `secrets/http.json` 中创建 bearer token。
 2. 客户端在每个请求里带上 `Authorization: Bearer <token>`，也可以在 `X-Operad-Client` 中给自己命名。token 错误或缺失会得到 `401`。
 3. 它先用 `GET /v1/types` 了解这个 home 的结构，再用 `GET /v1/objects?type=…` 列出行。每一行带有状态和可选的[标记](#row-marks)，由客户端渲染。
 4. 它用 `GET /v1/objects/<id>` 打开一个对象，返回行、section 目录、当前可用的 action 和一个[链接](#links)。每个 section 用 `GET /v1/objects/<id>/sections/<section>` 读取；见[读取 section](#reading-a-section)。
@@ -51,15 +51,17 @@ http http://127.0.0.1:8765
 |---|---|
 | `GET /v1/types` | `{ "types": [{ "type": "task", "title": "Task", "plugin": "dev" }] }`：有视图的对象类型、它们的显示名，以及各自所属插件的名称（客户端按它给类型分组）。给自己的列表命名的插件（`dev` 把它命名为 `Projects`）还会在它的每个类型上发送 `"pluginTitle"`，客户端用它作为该插件 tab 的标题；没有它时客户端显示插件的名称。声明了 filter 的类型还带有 `"filters"`，按显示顺序排列（`[{ "name": "active", "states": ["proposed", ...] }, { "name": "all" }, ...]`），以及 `"defaultFilter"`。没有 filter 的类型两者都没有。声明了 `objectsUnderSettings` 的插件，其每个类型还带有 `"settings": true`：这样的插件没有自己的 tab，它的顶层对象归在 settings 之下。 |
 | `GET /v1/keys` | `{ "keys": [{ "key": "m", "action": "dev:merge", "source": "plugin" }] }`：当前生效的键绑定，即插件的默认值加上用户 `keys.json` 的覆盖；覆盖项的 `source` 为 `user`。 |
+| `GET /v1/flows` | 已加载的 flow，条目与 `operad flows --json` 相同。见 [flow](#flows)。 |
+| `POST /v1/flows/start` | 现在启动 home 中的一个 flow 一次。请求体是 `{ "flow": "home:<name>", "params"?: { ... } }`；答复是 `{ "flow", "runId" }`。见 [flow](#flows)。 |
 | `GET /v1/objects?type=<type>&filter=<name>&cursor=<c>`（还有 `root` 和 `parent=<id>`，见 [Levels](cli.md#levels)） | `{ "rows": [...], "next": "<c>", "hidden": 3 }`：列表的一页。`rows` 带有插件给出的 `id`、`title`、`state`，以及可选的 `note`、`wait`、`mark` 和 `badge`（见[行标记](#row-marks)），另有 `waiting` 和 `running`；错误行还带有 `error`。`filter` 只保留指定 filter 显示的行，`hidden` 是该类型中被它排除的行数（整个类型，而不只是这一页）。没有 `filter` 时，若类型有 filter，则应用类型的默认 filter；没有 filter 的类型列出每一行，也没有 `hidden`。`filter=all` 列出每一行，没有 `hidden`。未知名称会得到 `400`，并列出允许的名称。`next` 在过滤后的列表内翻页。 |
-| `GET /v1/pending` | 与 `operad pending` 相同的列表，附上每一项提供的 action。问题带有 `waitId`，即答复所引用的 id，还可以带有 `choiceInfo`，它以选项为键，含可选的 `label`、`hint`、`role` 和 `note`。agent 以表单形式提出的问题（chat 的 agent 提出一个或多个问题）还带有 `questions`：`[{ "id", "text", "body"?, "header"?, "choices"?: [{ "label", "description"? }], "multiple"?, "freeText"? }]`。它的回答用 `id` 指明问题；`multiple` 表示可以选不止一个 label，`freeText` 表示用户可以用自己的话回答。问题还可以带有 `body`，即放不进其 text 的较长 Markdown。plan review 是只有一个问题的表单：它的 `text` 是计划的标题，`body` 是计划的 Markdown，`choices` 是 `Approve` 和 `Request changes`。表单没有自己的 `choices`：当它恰好只有一个带选项的问题，且不接受多个 label 时，`choices` 带有该问题的 label，这样画不出表单的客户端仍然可以回答它。插件即将自动回答的 wait（dev：处于 auto merge 的计划中，某个任务通过了评审）不会列出，因此计数不会闪烁；如果自动回答没有到来，它才会被列出。插件在没有 run 在等待时提出的项（`kind` 为 `standing`，没有 action，`runId` 为 `<plugin>:<id>`）也在列表中，插件不再报告它时它就消失。与某个对象有关的项还带有 `object`（`<type>:<id>`）、它的 `link` 和 `row`：row 与 `GET /v1/objects?type=…` 为该对象返回的行相同（`id`、`title`、`state`，可选的 `note`、`mark`、`badge`、`waiting`、`running`），因此客户端不必逐个读取对象。当无法构造该行时（对象已不存在、没有已加载的插件显示它的类型，或插件的行出错），该项带有列表对坏行显示的错误行，`state` 为 `error`，并带 `error` 消息；列表本身绝不会因一个对象而失败。candidate 没有对象，也没有 `row`。`operad pending` 在每个有标题的行下面打印该行的标题。 |
+| `GET /v1/pending` | 与 `operad pending` 相同的列表，附上每一项提供的 action。问题带有 `waitId`，即答复所引用的 id，还可以带有 `choiceInfo`，它以选项为键，含可选的 `label`、`hint`、`role` 和 `note`。问题可以带有 `command`，即用户在自己的终端里亲自运行的一行命令（用 ChatGPT 套餐时 pi 的登录）；`prompt` 不重复它，所以客户端把它照原样单独放在 `prompt` 旁边的一行，并让用户能整条复制。agent 以表单形式提出的问题（chat 的 agent 提出一个或多个问题）还带有 `questions`：`[{ "id", "text", "body"?, "header"?, "choices"?: [{ "label", "description"? }], "multiple"?, "freeText"? }]`。它的回答用 `id` 指明问题；`multiple` 表示可以选不止一个 label，`freeText` 表示用户可以用自己的话回答。问题还可以带有 `body`，即放不进其 text 的较长 Markdown。plan review 是只有一个问题的表单：它的 `text` 是计划的标题，`body` 是计划的 Markdown，`choices` 是 `Approve` 和 `Request changes`。表单没有自己的 `choices`：当它恰好只有一个带选项的问题，且不接受多个 label 时，`choices` 带有该问题的 label，这样画不出表单的客户端仍然可以回答它。插件即将自动回答的 wait（dev：处于 auto merge 的计划中，某个任务通过了评审）不会列出，因此计数不会闪烁；如果自动回答没有到来，它才会被列出。插件在没有 run 在等待时提出的项（`kind` 为 `standing`，没有 action，`runId` 为 `<plugin>:<id>`）也在列表中，插件不再报告它时它就消失。与某个对象有关的项还带有 `object`（`<type>:<id>`）、它的 `link` 和 `row`：row 与 `GET /v1/objects?type=…` 为该对象返回的行相同（`id`、`title`、`state`，可选的 `note`、`mark`、`badge`、`waiting`、`running`），因此客户端不必逐个读取对象。当无法构造该行时（对象已不存在、没有已加载的插件显示它的类型，或插件的行出错），该项带有列表对坏行显示的错误行，`state` 为 `error`，并带 `error` 消息；列表本身绝不会因一个对象而失败。candidate 没有对象，也没有 `row`。`operad pending` 在每个有标题的行下面打印该行的标题。 |
 | `GET /v1/running` | 与 `operad running` 相同的列表。每一项有 `runId`、`flow`、`step`、`stepLabel`、`queued`、`startedAt` 和 `elapsedMs`（run 的存在时长），以及：`object`，即行和 `operad show` 所用的对象 id（例如 `operad/T-0048-type-filters`），没有对象的 run 为 `null`；`title`，该对象的行标题，没有对象或查找失败时为 `null`（查找失败绝不会让列表失败）；`stepStartedAt` 和 `stepElapsedMs`，即当前 step 的当前 attempt 何时开始、已运行多久（第一个 step 之前为 `null`）；`mark`，对象的行标记（[行标记](#row-marks)之一），行没有标记或无法构造时省略。step 的时间在 step 变化和新 attempt 开始时重新计时。 |
 | `GET /v1/objects/<id>` | `{ "id", "type", "link", "row", "sections", "actions", "skills"? }`：打开该对象的链接、行、section 目录，以及当前可用的 action，附带它们的 `args` schema、`note` 字段、`confirm` 标志，以及当 chat 可以在 `/` 之后运行它时的 `command` 描述。chat 在它的 action 旁边还带有 `skills: [{ "name", "description"? }]`，这样一个请求就给出命令和 skill：每一个都是 chat 可以用 `/name` 输入的 skill，描述取自它的 `SKILL.md`，截到菜单的长度；文件读不到的 skill 会被省略。名称同时也是命令的 skill 不会作为 skill 运行：`/name` 运行的是命令。chat 的最后一条已完成的回复报告了 context 时，它还带有 `context: { "used", "window"?, "model"? }`：`used` 是最后一次 model 调用的 input 加上 cache read 和 cache write，`window` 是已知时该 model 的 context window，`model` 是已知时作答的 model。新的 session 在下一条回复之前不带 `context`。最新的 run 已经结束的对象还带有 `lastRun`：`{ "outcome": "done" | "failed" | "cancelled", "reason"?, "endedAt" }`，它读自 run 的结束记录，而不是 History 的文本。`reason` 是 run 结束时记录的那一行，对没有记录原因的失败，则是失败的 step 的消息；两者都没有时省略；`endedAt` 是自 epoch 起的毫秒数。没有 run 的对象，或最新的 run 仍在进行的对象，没有 `lastRun`。它不是行的一部分。 |
-| `GET /v1/objects/<id>/sections/<section>?cursor=<c>&full=<bool>&after=<mark>` | `{ "markdown": "...", "next": "<c>", "mark": "<m>", "tail": "..." }`。section 还可以带有 `data`，即插件为它的客户端定义的对象，每次读取都带，包括带 `after` 的读取。chat 的 `transcript` 还带有来自最后一条已完成回复的 `context: { "used", "window"?, "model"? }`，与对象视图一样，每次读取都带，包括带 `after` 的读取；带有 `data.queued` 和 `data.queuedCount`，即已发送但尚未被 run 接收的消息，按发送顺序排列，每条有 `id`、`text`、`at` 和 `attachments`；还带有 `data.replies`，即每条回复在 Markdown 之外的结构化形式（见 [chat 的回复](#a-chats-replies)）。`data.replies` 跟随读取的窗口：一页带有该页上的回复，带 `after` 的读取带有该 mark 之后完成的回复和仍在运行的那一条，`tail` 事件带有正在运行的回复。`full=true` 跳过大小上限。`mark` 是已完成内容所到的不透明位置，`tail` 是仍在变化的部分的 Markdown；不使用它们的插件两者都不发送。带上前一次读取得到的 `after=<mark>` 时，`markdown` 只包含该 mark 之后已完成的内容；此时答复还带有 `delta`：只有那一部分时为 true；插件答复的是整页、客户端必须替换而不是追加时为 false。大小上限同时涵盖 `markdown`、`tail` 和插件的 `data`，但绝不截断 `tail`：chat 先截掉 `data.replies` 中的工具输出文本，保留它的行数并设置 `truncated`，之后才缩短 `markdown`；连 tail、data 和截断说明也放不下时，调用会被拒绝，并给出提到 `--full` 的超限消息。来自其他 section 或对象的 mark 会以 `400` 被拒绝。 |
+| `GET /v1/objects/<id>/sections/<section>?cursor=<c>&full=<bool>&after=<mark>` | `{ "markdown": "...", "next": "<c>", "mark": "<m>", "tail": "..." }`。section 还可以带有 `data`，即插件为它的客户端定义的对象，每次读取都带，包括带 `after` 的读取。chat 的 `transcript` 还带有来自最后一条已完成回复的 `context: { "used", "window"?, "model"? }`，与对象视图一样，每次读取都带，包括带 `after` 的读取；带有 `data.queued` 和 `data.queuedCount`，即已发送但尚未被 run 接收的消息，按发送顺序排列，每条有 `id`、`text`、`at` 和 `attachments`；还带有 `data.replies`，即每条回复在 Markdown 之外的结构化形式（见 [chat 的回复](#a-chats-replies)）。`data.failures` 指明同一窗口中客户端可以处理的失败回复（见 [chat 的失败回复](#a-chats-failed-replies)）。`data.replies` 跟随读取的窗口：一页带有该页上的回复，带 `after` 的读取带有该 mark 之后完成的回复和仍在运行的那一条，`tail` 事件带有正在运行的回复。`full=true` 跳过大小上限。`mark` 是已完成内容所到的不透明位置，`tail` 是仍在变化的部分的 Markdown；不使用它们的插件两者都不发送。带上前一次读取得到的 `after=<mark>` 时，`markdown` 只包含该 mark 之后已完成的内容；此时答复还带有 `delta`：只有那一部分时为 true；插件答复的是整页、客户端必须替换而不是追加时为 false。大小上限同时涵盖 `markdown`、`tail` 和插件的 `data`，但绝不截断 `tail`：chat 先截掉 `data.replies` 中的工具输出文本，保留它的行数并设置 `truncated`，之后才缩短 `markdown`；连 tail、data 和截断说明也放不下时，调用会被拒绝，并给出提到 `--full` 的超限消息。来自其他 section 或对象的 mark 会以 `400` 被拒绝。 |
 | `POST /v1/act` | 运行一个 action。请求体是 `{ "action": "plugin:action", "id": "<id>", "args": {...}, "note": "...", "confirmed": true }`；只有 `action` 始终必需，针对对象的 action 还需要 `id`。带 `confirm: true` 的 action 需要 `"confirmed": true`。请求体最大 1 MiB；更大的会得到 `413`，消息为 `the request body is larger than the 1 MB limit`。action 的 schema 中以 `"format": "file"` 声明的参数（一个字符串，或字符串列表）接受上传的 `ref`；action 以文件存放的路径运行。 |
 | `POST /v1/commands` | 像 `operad <plugin> <verb>` 一样运行一个插件 verb。请求体是 `{ "plugin": "cron", "verb": "routines", "args": ["list", "--json"], "input": "..." }`；`plugin` 和 `verb` 必需，`args` 是字符串数组，`input` 是命令从 stdin 读取的文本。答复是 `{ "plugin", "verb", "value" }`，其中 `value` 是命令返回的内容。没有已加载的插件声明的 verb 是 `404`；命令拒绝时得到 `422` 和它的原因。routines 命令列出、添加、编辑、暂停、恢复和删除 `triggers.json` 中的 cron 规则；见 [`triggers.json`](config.md#triggersjson)。 |
-| `GET /v1/plugins` | `{ "plugins": [{ "name": "dev", "version": "0.4.0", "enabled": true, "origin": "builtin" }] }`：已配置的插件，按配置中的顺序排列，内容与 `operad plugin list` 打印的相同。关闭的或没有加载的插件，其 `version` 为 `null`，命令行在那里打印 `-`。`origin` 对 operad 自带的包是 `builtin`，对 home 的 `config.json` 指定的其他任何插件（一个路径或另一个包）是 `home`；项目的插件不会被加载，所以没有第三个值。已加载的 harness 插件还带有 `signedIn`：它的 agent 能判断用户是否已登录时为 `true` 或 `false`，不能判断时没有该字段（关闭的或不是 harness 的插件也没有）。只暴露是或否；它绝不显示凭据，客户端读取它也不需要 session。已加载的 harness 插件还带有 `models`：`{ "list", "default", "windows"?, "info"? }`。`list` 是 chat 可以选择的 model id，`info` 把一个 id 映射到 `{ "id", "name"?, "provider"?, "window"?, "capabilities"? }`；`capabilities` 是 `vision`、`reasoning`、`tools` 和 `web` 的子集。harness 不知道的字段不出现，绝不猜测；只读 `list` 的客户端仍然可用。已加载的 harness 插件还带有 `accessLevels`：它的 agent 能承载的访问级别（`plan`、`ask`、`edits`、`full`），一个都不能承载时是空列表。客户端在为某个级别的 chat 提供 agent 时，只提供能承载该级别的那些；以 agent 无法承载的级别创建、或改到这样的级别的 chat，会在该请求处被拒绝，并用一句话列出该 agent 能承载的级别。新 chat 的默认 agent 是第一个能承载该 chat 起始级别的已加载 agent。 |
-| `POST /v1/plugins` | 开启或关闭一个插件，或从 npm 安装一个插件。切换时，请求体是 `{ "name": "<plugin>", "enabled": true, "confirmed"?: true }`；`name` 和 `enabled` 必需。安装时，请求体是 `{ "install": "<package>[@version]", "confirmed": true }`；答复是 `{ "plugin": { ... } }`，即处于关闭状态的新条目。见[插件](#plugins)。 |
+| `GET /v1/plugins` | `{ "plugins": [{ "name": "dev", "version": "0.4.0", "enabled": true, "origin": "builtin", "guide": true, "description": "plans and tasks that agents work, check and merge" }], "installs": [] }`：已配置的插件，按配置中的顺序排列，内容与 `operad plugin list` 打印的相同，随后是文件中没有写的每个随附可选插件，作为关闭的插件列出。已配置但关闭的或没有加载的插件，其 `version` 为 `null`，命令行在那里打印 `-`；文件中没有写的插件带有随附的版本。`description` 是一行说明该插件提供什么，来自它的包；包没有说明的插件没有 `description`。`origin` 对 operad 自带的包是 `builtin`，对 home 的 `config.json` 指定的其他任何插件（一个路径或另一个包）是 `home`；项目的插件不会被加载，所以没有第三个值。已加载的 harness 插件还带有 `signedIn`：它的 agent 能判断用户是否已登录时为 `true` 或 `false`，不能判断时没有该字段（关闭的或不是 harness 的插件也没有）。只暴露是或否；它绝不显示凭据，客户端读取它也不需要 session。已加载的 harness 插件还带有 `models`：`{ "list", "default", "windows"?, "info"? }`。`list` 是 chat 可以选择的 model id，`info` 把一个 id 映射到 `{ "id", "name"?, "provider"?, "window"?, "capabilities"? }`；`capabilities` 是 `vision`、`reasoning`、`tools` 和 `web` 的子集。harness 不知道的字段不出现，绝不猜测；只读 `list` 的客户端仍然可用。已加载的 harness 插件还带有 `accessLevels`：它的 agent 能承载的访问级别（`plan`、`ask`、`edits`、`full`），一个都不能承载时是空列表。客户端在为某个级别的 chat 提供 agent 时，只提供能承载该级别的那些；以 agent 无法承载的级别创建、或改到这样的级别的 chat，会在该请求处被拒绝，并用一句话列出该 agent 能承载的级别。新 chat 的默认 agent 是第一个能承载该 chat 起始级别的已加载 agent。agent 不在这台机器上的 harness 就是没有设置好：它的行不带 `signedIn`、`models` 和 `accessLevels` 中的任何一个，`GET /v1/plugins/<name>/setup` 说明缺了什么。`installs` 列出客户端发起的包安装（见[安装](#installs)）。 |
+| `POST /v1/plugins` | 开启或关闭一个插件，或从 npm 安装一个插件。切换时，请求体是 `{ "name": "<plugin>", "enabled": true, "confirmed"?: true }`；`name` 和 `enabled` 必需。安装时，请求体是 `{ "install": "<package>[@version]", "confirmed": true }`；新条目处于关闭状态。不需要安装任何东西时，答复是 `200` 和条目 `{ "plugin" }`；安装一开始就答复 `202` 和 `{ "install" }`，每次从 npm 安装都是这样。见[插件](#plugins)。 |
 | `GET /v1/plugins/<name>/setup` | `{ "setup": { "plugin", "enabled", "missing": [{ "name", "description" }] } }`：插件自己的检查发现尚未设置好的内容，供客户端在该插件的页面上使用。关闭的插件只答复 `enable` 这一项（不运行它的检查）。插件带有 setup guide 时，它在 `GET /v1/plugins` 中的行带有 `"guide": true`，客户端据此在它上面放一个 Setup <name> 按钮（bot 的 `setup` action，带 `plugin`）。guide 本身的文本绝不在答复中。没有 guide 的插件答复 `404`。 |
 | `GET /v1/settings?scope=<scope>` | 列出用户可以调整的设置：`{ "settings": [{ "name", "scope", "value", "default", "title", "description", "type", "enum", "editable", "confirm" }] }`。没有 `scope` 时，列出全局设置和每个仓库 scope；一个 scope 指定一个仓库。在某个 scope 中无法读取的设置会被省略。 |
 | `POST /v1/settings` | 修改一项设置。请求体是 `{ "name": "<plugin>.<path>", "value": <any>, "scope"?: "<repo>", "confirmed"?: true }`；`name` 和 `value` 必需，`value` 可以是 `null`。答复是改动后的设置，形状与上面的一项相同。未知的设置名是 `404`；schema 拒绝的值是 `422`，并附原因；不可编辑的设置，或要求确认却没有 `confirmed` 的设置，是 `409`。 |
@@ -67,6 +69,8 @@ http http://127.0.0.1:8765
 | `GET /v1/attachments/<type>/<id>/<ref>/<name>` | 提供 action 文件参数所存的文件，类型取自上传时给出的类型。chat 的 transcript 把它的附件链接到这里，回复中工具的 `output.url` 也指向这里。对 chat，这个路由只提供该 chat 的某条记录指明的文件，即消息附件或某次工具调用的完整输出；它们旁边没有任何记录指明的文件、离开该 chat 目录的路径，以及其他 chat 的文件，都是 `404`。 |
 | `POST /v1/answer` | 回答 pending 项中一个未决的问题。请求体是 `{ "runId": "<item runId>", "waitId": "<item waitId>", "choice"?: "<one of the item's choices>", "answers"?: [{ "id", "choices"?: ["<label>"], "text"? , "skipped"?: true }], "note": "...", "confirmed": true }`；`runId`、`waitId` 以及 `choice` 或 `answers` 必需，`note` 和 `confirmed` 可选。`answers` 填写表单：每个问题一项，带所选的 label、用户自己的文本，或 `skipped`；省略的问题算作跳过，必答问题缺少的回答不会被凭空补上。`choice` 回答一个提供选项的问题；对只有一个问题的表单，它也是该问题的回答。`note` 是用户对整个问题或表单的 note；plan review 的 `Request changes` 在其中写明要改什么。服务器在记录任何内容之前，先对照表单检查每个回答。当每个选项同时也是该项对象上的 action（`dev` 的 wait）时，它运行该 action，因此适用该 action 的 note 和确认；需要确认的 action 与 `/v1/act` 一样需要 `"confirmed": true`。对已关闭的问题作答会得到 `409`，且不会被应用。 |
 | `GET /v1/events` | 变更的 SSE 流。 |
+
+运行中的插件可以在 `/v1/<plugin name>` 下添加自己的 endpoint，并在这个流上添加自己的事件；operad 随附的是[终端](#terminals)。
 
 不针对任何对象的 action 发送时不带 `id`。`dev:repo-add` 就是一个：它在 serve 所在的机器上注册一个仓库，给出该仓库在那台机器上的 `path`，与 `operad dev repo add <path>` 完全一样；见[从客户端添加仓库](dev.md#adding-a-repository-from-a-client)。
 
@@ -111,6 +115,30 @@ live section 还带有 `mark` 和 `tail`。`mark` 是已完成内容的不透明
 大小上限同时涵盖 `markdown`、`tail` 和插件的 `data`，但绝不截断 `tail`。chat 先截掉 `data.replies` 中的工具输出文本，保留它的行数并设置 `truncated`；之后才缩短 `markdown`。连 tail、data 和截断说明也放不下时，调用是 `400`，并提到 `--full`。带 `full=true` 的读取让 data 保持完整。
 
 当 `data.replies` 超出它在上限中所占的份额时，chat 分三轮缩短，每一轮都从最旧的回复开始，逐条回复地向最新的推进。第一轮缩短所有不是答案的内容：thinking、text、工具输入和输入消息（输入消息保留约 200 字节的预览）。然后是答案，从最旧的开始，缩到约 200 字节（两行）的预览，附近有行尾或句末时就在那里截断，绝不截在一个字符中间，并以 `…` 结尾。只有当每条回复都已是这个预览而页面仍然超出份额时，chat 才会缩到预览以下，然后丢掉最旧的回复，所以每条较旧的回复都尽可能久地保留它答案的开头，而最新的回复和正在运行的回复保持完整最久。每段被缩短的文本都在它的块或条目上带有 `"cut": true`（输入或答案消息、thinking 或 text 条目、就其 `input` 而言的工具条目）。要完整读取被截断的回复，用 `full=true` 再读同一页（相同的 `cursor`，第一页则不带）；在 `after` 读取或 `tail` 事件中被截断的回复，由包含它的那一页的 `full=true` 读取完整读出：那次读取带有完整的每段文本，没有 `cut`。
+
+### chat 的失败回复 {#a-chats-failed-replies}
+
+因为 agent 没有登录到模型而失败的回复，也会在 chat 的 `transcript` 的 `data.failures` 中指明，这样客户端不用读那一行就能画出 Log in 按钮。没有可指明的内容时没有这个键；其他失败只是 Markdown 中的行。
+
+```json
+{
+  "failures": [
+    {
+      "runId": "run-1",
+      "at": 1700000000000,
+      "reason": "not_signed_in",
+      "agent": "pi",
+      "command": "operad bot:login default",
+      "bot": "default",
+      "login": { "action": "bot:login", "id": "default" }
+    }
+  ]
+}
+```
+
+`command` 是用户要输入来登录的内容。`bot` 是 chat 的 bot；对没有 bot 的 chat，是要登录的那个 bot；两者都没有时它不出现。`login` 只在 operad 能替这个 agent 登录时出现：把它原样发给 `POST /v1/act`。没有它时，显示 `command`。
+
+一页的读取带有该页上的失败，带 `after` 的读取带有该 mark 之后记录的失败。当最后一次尝试以这种方式失败、且没有回复正在写时，一个 `tail` 事件把它作为 `data.failures` 的唯一一项带上，不带 `tail`。客户端按 `runId` 合并。
 
 ### chat 的回复 {#a-chats-replies}
 
@@ -171,9 +199,15 @@ memory 插件把 wiki 作为两种只读的对象类型提供：`wiki`（标题 
 
 ## 插件 {#plugins}
 
-`GET /v1/plugins` 列出 home 的 `config.json` 指定的插件，与 `operad plugin list` 一样；它每次调用都读取该文件，所以命令行或手工做的修改会立刻显示。它还带有 `progress`：插件正在启用时，其包安装打印的最新一行。正在启用的插件即使 `config.json` 尚未指定它也会被列出，带 `"version": null` 和 `"enabled": false`；安装结束时这一行消失，下一次列表显示切换后的条目。安装失败时，切换请求的答复是它的原因；说包无法下载的那一行指的是网络问题，再次发送同样的请求就会重试。
+`GET /v1/plugins` 列出 home 的 `config.json` 指定的插件，与 `operad plugin list` 一样；它每次调用都读取该文件，所以命令行或手工做的修改会立刻显示。
 
-已加载的 harness 插件还会答复 `signedIn`，这样 Agents 页面不必启动 session 就能显示一个已安装但未登录的 agent。`claude` 读取 `claude auth status`（短时间内保留结果），`pi` 和 `radian` 读取它们自己的凭据文件来判断有没有凭据，绝不读取 secret，`codex` 读取 `codex login status`。答复是 `true`、`false`，或在 harness 无法判断时没有该字段；命令不存在、文件无法读取或插件已关闭，都没有该字段。没有任何 endpoint 会显示凭据。
+在它们之后，它列出文件中没有写的每个随附可选插件（`shell`、`cron`、`pi`、`claude`、`codex`、`pool`、`bot`、`telegram`、`memory`、`dev` 和 `terminal` 中的），这样客户端可以提议打开它。这样的行带 `"enabled": false`、`"origin": "builtin"`、随附的 `version`、`description`，插件带有 setup guide 时还有 `"guide": true`。除此之外它与别的行没有区别，因为打开它的请求和打开任何一行的一样：`{ "name": "<name>", "enabled": true }`。再次关闭之后，它留在文件中，`version` 为 `null`，与任何已配置但关闭的插件一样。
+
+每一行还带有 `progress`：插件正在启用时，其包安装打印的最新一行。安装结束时这一行消失；[安装](#installs)说明它是怎么结束的。
+
+开启着、但对应的包 operad 已不再随附而 home 中又没有它的条目，会被跳过：它的行带 `"origin": "home"`、`null` 版本，`description` 是说明原因和该怎么做的那一行。
+
+已加载的 harness 插件还会答复 `signedIn`，这样 Agents 页面不必启动 session 就能显示一个已安装但未登录的 agent。`claude` 读取 `claude auth status`（短时间内保留结果），`pi` 读取它自己的凭据文件来判断有没有凭据，绝不读取 secret，`codex` 读取 `codex login status`。答复是 `true`、`false`，或在 harness 无法判断时没有该字段；命令不存在、文件无法读取或插件已关闭，都没有该字段。没有任何 endpoint 会显示凭据。
 
 同一个列表带有每个已加载 harness 的 `models`，每个 model 的 id 旁边有它的描述：`name`、`provider`、已知时的 context `window`，以及它确实知道的 `capabilities`。客户端按 `provider` 给 model 分组、搜索它们，并为 `vision`、`reasoning`、`tools` 和 `web` 绘制徽标。客户端可以把搜索标为 `Search models`，把徽标标为 `Vision`、`Reasoning`、`Tools` 和 `Web`；服务器发送的是数据，不是这些文本。
 
@@ -186,17 +220,94 @@ memory 插件把 wiki 作为两种只读的对象类型提供：`wiki`（标题 
 | `409` | 不带 `"confirmed": true` 的关闭。命令行没有这一步；在这里，手机上的一次点按就可能为所有客户端关掉一个插件的命令、action 和自动工作，所以客户端要表明它是有意的。开启插件从不询问。run 的检查在先，所以正在使用的插件得到的是 run 的原因，而不是确认。 |
 | `400` | 请求体缺少 `name`，`enabled` 不是 true 或 false，或 `confirmed` 不是布尔值。 |
 
-带 `{ "install": "<package>[@version]", "confirmed": true }` 的 `POST /v1/plugins` 做 `operad plugin add` 所做的事：它把包安装到 home 的插件目录，关闭其安装脚本，运行检查，并把它以关闭状态加入 `config.json`。`<package>` 是合法的 npm 名称，带确切的 `@version`，或不带版本表示最新版。答复是 `{ "plugin": { ... } }`，即带 `"enabled": false` 的新条目。安装需要 `"confirmed": true`，因为它改变 home 能加载的内容，并安装来自 home 之外的代码。拒绝的情形与命令行相同，措辞也相同：
+带 `{ "install": "<package>[@version]", "confirmed": true }` 的 `POST /v1/plugins` 做 `operad plugin add` 所做的事：它把包安装到 home 的插件目录，关闭其安装脚本，运行检查，并把它以关闭状态加入 `config.json`。`<package>` 是合法的 npm 名称，带确切的 `@version`，或不带版本表示最新版。安装一开始就答复 `202`（见[安装](#installs)），安装顺利结束后，新条目以 `"enabled": false` 列出。有一个已配置的名称会被接受：对应的包 operad 已不再随附（radian）而 home 中又没有它的条目，无论开关。会为这个条目安装该包，条目保留它的设置，并保持关闭。安装需要 `"confirmed": true`，因为它改变 home 能加载的内容，并安装来自 home 之外的代码。拒绝的情形与命令行相同，措辞也相同：
 
 | 状态 | 何时 |
 |---|---|
 | `409` | 不带 `"confirmed": true` 的安装。 |
 | `400` | `install` 不是非空的包名，或者包名或版本不是合法的 npm 语法。 |
-| `422` | 包无法安装、它的默认导出不是插件声明、它声明的名称已经配置过，或它的入口需要一个没有运行的安装脚本。 |
 
-修改在下一次加载时生效，与命令行一样：下一条 `operad` 命令，或 `serve` 的下一次加载。答复立刻显示新的 `enabled`，但运行中的 `serve` 仍然持有它加载时的插件。`serve` 监视 `config.json`，文件安静片刻之后它会自行重新加载，并在自己的输出中说明（`reloading: ...`）。没有任何字段或事件表示即将重新加载；客户端看到的重新加载是它的事件流结束并重连，随后它重新读取列表（见[事件](#events)）。
+已发起的安装在以下情况下会失败，原因写在列表中：包无法安装、它的默认导出不是插件声明、它声明的名称已经配置过（上面那种情况除外），或它的入口需要一个没有运行的安装脚本。
 
-与 `POST /v1/act` 一样，切换会连同调用者 `{ "via": "<client>", "id": "<token label>" }` 一起被记录：作为 run 日志中的一个事件，以及 `serve` 日志中的一行：`http: plugin "dev" disabled via tui as operad app`。拒绝会连同它的状态码写入日志。与每个 endpoint 一样，这里也需要 bearer token。
+### 安装 {#installs}
+
+一次安装可能比一个请求能等的时间更长，所以 `serve` 在安装开始后就答复，之后再把它完成。这包括需要安装包的 `"enabled": true` 切换（home 中还没有的 `claude` 或 `terminal`，`PATH` 上没有 `pi`、也没有 operad 自己的 pi 时的 `pi`），以及每次从 npm 安装。不需要安装任何东西的切换，在完成时答复 `200` 和 `{ "plugin" }`，关闭也是这样。
+
+`202` 的答复是 `{ "install": { ... } }`，对切换还有 `"plugin"`，即该行当前的样子：
+
+```json
+{
+  "install": {
+    "package": "@earendil-works/pi-coding-agent@1.7.0",
+    "name": "pi",
+    "state": "installing",
+    "progress": "Resolving dependencies"
+  },
+  "plugin": { "name": "pi", "version": "0.4.0", "enabled": false, "origin": "builtin", "progress": "Resolving dependencies" }
+}
+```
+
+`GET /v1/plugins` 在 `installs` 中带有同样的对象；客户端反复读取它，直到安装不再是 `installing`。
+
+| 字段 | 内容 |
+|---|---|
+| `package` | 正在安装的东西：对切换，是插件需要的包和版本；对从 npm 安装，是发送时的 `install` 字符串原样。 |
+| `name` | 插件：对切换，是它在列表中的名称，从一开始就有；对从 npm 安装，是包声明的名称，在 `installed` 之后才有。 |
+| `state` | `installing`、`installed` 或 `failed`。 |
+| `progress` | 处于 `installing` 且打印过内容时，安装打印的最新一行。 |
+| `reason` | `failed` 的原因。说包无法下载的原因指的是网络；说 registry 没有这个包或版本的原因，指的是名称、版本或 registry。 |
+
+切换按 `name` 查找，从 npm 安装按 `package` 查找。安装进行中再次发送同样的请求不会启动另一个：它以 `202` 和正在运行的那个答复。失败之后再发送会重试。
+
+`serve` 把安装保存在内存中。有安装在运行时它不会重新加载，成功的安装会写入 `config.json`，所以通常随后会重新加载。新的进程仍然列出失败的安装和从 npm 成功的安装，但安装结束后 `config.json` 中的条目或 home 中的包有变化的除外；它不列出成功的切换。发现自己的切换不见了的客户端去读那一行：行是 `"enabled": true` 就说明成功了。否则，以及从 npm 安装不见了而它的条目并没有变化时，说明它没有完成，再次发送请求就会重试。已结束的安装在它的插件被不经安装地切换时，以及 `serve` 停止时，也会离开列表。
+
+在会打开某个插件的安装还在运行时，用 `"confirmed": true` 关闭这个插件，会结束那次安装：插件保持关闭，安装离开列表，之前的请求在日志中记为因插件被关闭而拒绝。
+
+修改在下一次加载时生效，与命令行一样：下一条 `operad` 命令，或 `serve` 的下一次加载。`200` 的答复立刻显示新的 `enabled`，但运行中的 `serve` 仍然持有它加载时的插件。`serve` 监视 `config.json`，文件安静片刻之后它会自行重新加载，并在自己的输出中说明（`reloading: ...`）。没有任何字段或事件表示即将重新加载；客户端看到的重新加载是它的事件流结束并重连，随后它重新读取列表（见[事件](#events)）。
+
+与 `POST /v1/act` 一样，切换会连同调用者 `{ "via": "<client>", "id": "<token label>" }` 一起被记录：作为 run 日志中的一个事件，以及 `serve` 日志中的一行：`http: plugin "dev" disabled via tui as operad app`。拒绝会连同它的状态码写入日志。先安装的切换在安装顺利结束时记录，失败的安装记为拒绝；加入这次安装的每个请求都以同样方式记录或写入日志，各自带着自己的调用者。与每个 endpoint 一样，这里也需要 bearer token。
+
+## flow {#flows}
+
+`GET /v1/flows` 答复 `{ "flows": [...] }`，即每个已加载的 flow：插件的 flow、插件根据仓库设置生成的 flow，以及 [home 中的 flow](home-flows.md)。
+
+```json
+{
+  "name": "home:nightly",
+  "plugin": "home",
+  "source": null,
+  "startable": true,
+  "path": "/home/me/.operad/flows/nightly.flow.ts",
+  "entry": "run",
+  "steps": [
+    { "id": "run", "kind": "plugin", "use": "shell/command", "next": { "pass": "end_done", "fail": "end_failed", "interrupted": "end_failed" } },
+    { "id": "end_done", "kind": "end", "status": "done" },
+    { "id": "end_failed", "kind": "end", "status": "failed" }
+  ]
+}
+```
+
+| 字段 | 含义 |
+|---|---|
+| `name` | flow 的名称。home 中的 flow 是 `home:<file name>`。 |
+| `plugin` | flow 所属的插件，home 中的 flow 为 `home`。 |
+| `source` | 该插件从哪里加载，或 `null`。 |
+| `startable`、`problem` | flow 需要的某个 step 没有加载时，`startable` 为 `false`，此时 `problem` 说明原因。 |
+| `path` | home 中 flow 的文件，位于运行 `serve` 的机器上。其他 flow 没有。 |
+| `entry` | 第一个 step 的 id。 |
+| `steps` | 各个 step。每个都有 `id` 和 `kind`：`plugin`（调用插件的 step）、`wait_person`（等待人）、`wait`（等待一个时间或条件）或 `end`。在 `plugin` step 和检查条件的 `wait` 上，`use` 是它调用的插件 step，`<plugin>/<step>`。`next` 把每个结果或选项映射到下一个 step 的 id；id `end` 结束这个 flow。`end` step 有 `status`（`done`、`failed` 或 `cancelled`），没有 `next`。 |
+
+这些 step 的字段与 `dev.flowList` 为仓库的 TypeScript flow 给出的相同（`id`、`kind`、`use`；见[设置](#settings)），再加上 `next` 和 `status`，所以客户端可以用同一种方式画出两者。没能加载的 home 文件不在列表中；`serve` 把原因写到错误输出。
+
+为定时任务提供 flow 选择的客户端从这个列表中取名称，再用 [`POST /v1/commands`](#endpoints) 添加定时任务，即 `routines add --flow <name>`。
+
+`POST /v1/flows/start` 启动 home 中的一个 flow 一次，与 `operad start home:<name>` 一样：
+
+```json
+{ "flow": "home:nightly", "params": { "folder": "/tmp" } }
+```
+
+答复是 `{ "flow": "home:nightly", "runId": "<run>" }`，run 在进行中时出现在 `GET /v1/running` 中。`params` 是可选的 JSON 对象。被拒绝的启动会答复原因，什么也不启动：请求体没有 `flow` 或 `params` 不是对象时为 `400`，flow 没有加载时为 `404`，flow 已在运行时为 `409`，flow 无法启动或不属于 home 时为 `422`。
 
 ## 行标记 {#row-marks}
 
@@ -328,6 +439,38 @@ data: {"id":"C-0042","type":"chat","section":"transcript","tail":"Retrying the m
 
 `id:` 是不透明的字符串。它在每个变更事件上都会变化，并以进程在启动时选定的一个值开头，因此来自更早 `serve` 的 id 不可恢复。带着 `Last-Event-ID` 重新连接的客户端会收到它错过的事件。当该 id 比服务器仍保留的更旧，或来自更早的 `serve` 时，服务器改发一个 `reset` 事件；客户端随后重新获取列表和已打开的 section。没有变化时，注释行让流保持打开。停止读取的客户端，在其积压达到恢复窗口的大小时会被断开；它重新连接后会得到 `reset`。
 
+## 终端 {#terminals}
+
+这些 endpoint 在 [`terminal` 插件](terminal.md)已启用、且 `serve` 正在运行它时才存在。在 `serve` 安装它的包之前，插件是启用的，但这些 endpoint 还不存在；这时 `GET /v1/plugins/terminal/setup` 答复缺少的一项 `install`。读取列表从任何地址都可以。其他一切都只能从运行 `serve` 的机器上通过 loopback 进行，目标是 loopback 主机名（`127.0.0.1`、`localhost`、`::1`），并且不带转发头；否则答复是 `403`，kind 为 `refused`，原因在 `message` 中。
+
+| 方法和路径 | 做什么 |
+|---|---|
+| `GET /v1/terminal` | `{ "terminals": [...], "groups": [{ "id", "name", "terminals": ["<id>"] }], "presets": [{ "name": "claude", "command": "claude" }] }`。`presets` 是客户端可以提供的命令行，`claude`、`codex` 和 `pi` 中每个已启用、且 agent 在这台机器上的 harness 一条；`command` 是该 harness 运行它的 agent 所用的命令。group 按名称排序。 |
+| `POST /v1/terminal` | 启动一个终端。请求体是 `{ "folder": "/path", "cols": 80, "rows": 24, "command"?: "bun run dev", "group"?: "<group id>" }`；`command` 为空或缺省时打开登录 shell。答复是 `201` 和 `{ "terminal": { ... } }`。`folder` 是运行 `serve` 的机器上任何已存在的目录，以绝对路径给出（`~` 不展开）；终端保留它的真实路径。相对路径、不存在的文件夹和文件是 `422`，原因在 `message` 中；未知的 `group` 是 `404`。 |
+| `POST /v1/terminal/<id>/input` | 向它输入：`{ "data": "ls\r" }`。已结束的终端是 `409`。 |
+| `POST /v1/terminal/<id>/resize` | `{ "cols": 100, "rows": 30 }`，每个都在 1 到 1000 之间。已结束的终端是 `409`。 |
+| `POST /v1/terminal/<id>/close` | 如果它在运行，停止它启动的一切，把它从列表中移除，并以结束时的样子答复 `{ "terminal": { ... } }`。请求体是 `{}`。 |
+| `POST /v1/terminal/<id>/group` | 设置它的 `group`，或不设：`{ "group": "<group id>" }` 或 `{ "group": null }`。一个终端最多属于一个。 |
+| `POST /v1/terminal/groups` | 创建一个 `group`，即来自任何文件夹的一组有名字的终端：`{ "name": "servers" }`（1 到 100 个字符）。答复是 `201` 和 `{ "group": { ... } }`。它在 `serve` 重启后保留；它的终端不保留。 |
+| `POST /v1/terminal/groups/<group id>` | 给它改名：`{ "name": "dev servers" }`。 |
+| `POST /v1/terminal/groups/<group id>/delete` | 删除它；它的终端继续运行，`group` 为 `null`。请求体是 `{}`。 |
+
+终端是 `{ "id", "command", "folder", "repository", "cols", "rows", "group", "state", "exitCode", "signal", "reason", "startedAt", "endedAt" }`。终端启动时，如果 `folder` 是某个已注册仓库的文件夹或它的 git worktree，`repository` 就是该仓库的名称；对其他任何文件夹为 `null`，包括仓库或 worktree 内部的文件夹。列表和 `terminal.screen` 带有它；其他事件用 `id` 或 `group` 指明终端，而不是用仓库。`state` 是 `running` 或 `ended`。被信号结束时，`exitCode` 是 128 加上信号编号。既不是它的命令也不是人结束它时，`reason` 说明它为什么结束，例如 `stopped because its folder was removed`。`group` 是来自 `groups` 的一个 id，或 `null`。
+
+查询中写了 `terminal` 的流会收到终端事件。`GET /v1/events?terminal=` 收到列表的变化。`GET /v1/events?terminal=<id>&terminal=<id>` 还会收到这些终端的屏幕和输出；从另一台机器发出的这个请求是 `403`。输入从不经过这个流。
+
+| 事件 | `data` | 何时 |
+|---|---|---|
+| `terminal.change` | `{ "id" }` 或 `{ "group" }` | 某个终端启动、调整大小、结束、改变了 `group` 或被关闭（`id`），或 `groups` 中的一项被创建、改名或删除（`group`）。重新读取列表。 |
+| `terminal.screen` | 终端的字段、`"data"` 和 `"answers"` | 最先，对流中写到的每个终端：屏幕和它上方最多 5000 行，是带转义序列的文本，用来写进一个 `cols` × `rows` 的空终端。 |
+| `terminal.answers` | `{ "id" }` | 现在由这个流来回答程序向它的终端提出的询问。 |
+| `terminal.output` | `{ "id", "data" }` | 屏幕之后的输出，按顺序。它从不在一个字符或转义序列中间结束。 |
+| `terminal.resize` | `{ "id", "cols", "rows" }` | 大小在输出的这个位置发生了变化。 |
+| `terminal.exit` | `{ "id", "exitCode", "signal", "reason" }` | 它结束了，在它的最后一段输出之后。 |
+| `terminal.closed` | `{ "id" }` | 某个写到的终端被关闭了，或者没有这个 id 的终端（例如 `serve` 重启之后）。 |
+
+这些事件没有 `id:`，也不会补发：重新连接的客户端会收到新的 `terminal.screen`，并替换它所显示的内容。没有流写到某个终端时，由 `serve` 回答程序向它的终端提出的询问，例如光标位置。有流写到时，由其中一个来回答：`terminal.screen` 带 `"answers": true` 的那个，或之后收到 `terminal.answers` 的那个。它的客户端把自己的终端给出的回答作为输入发送；其他每个客户端都不发送这类回答。停止读取的客户端，在有 32 MiB 的终端事件等它时会被断开，`terminal.screen` 不计在内，它可以是任意大小。上面的 64 KiB 行长上限不适用于终端事件。
+
 ## 错误 {#errors}
 
 每个错误体都是：
@@ -340,6 +483,7 @@ data: {"id":"C-0042","type":"chat","section":"transcript","tail":"Retrying the m
 |---|---|
 | `400` | 参数错误、未知的 filter、格式错误的 cursor，或有歧义的 id。 |
 | `401` | 缺少 bearer token 或 token 错误。 |
+| `403` | 不是从本机通过 loopback 发出的[终端](#terminals)请求。 |
 | `404` | 没有这个对象、section 或 action，或没有这个 endpoint。 |
 | `405` | endpoint 存在，但不支持该 method；消息体为 `this endpoint takes GET` 或 `this endpoint takes POST`。 |
 | `409` | action 现在不可用、需要确认，或它的插件未加载。 |

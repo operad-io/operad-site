@@ -78,6 +78,7 @@
         <li><a href="../tailscale/">Tailscale</a></li>
         <li><a href="../mcp/">MCP server</a></li>
         <li><a href="../chats-and-bots/">chat 和 bot</a></li>
+        <li><a href="../terminal/">终端</a></li>
         <li><a href="../memory/">memory 和 wiki</a></li>
         <li><a href="../telegram/">Telegram</a></li>
         <li><a href="../notifications/">通知</a></li>
@@ -113,16 +114,23 @@ export default defineFlow({
 <p>像上面那样从 <code>@operad-io/engine</code> 导入 <code>defineFlow</code>：它就是 operad 自己运行的那个引擎，无论 operad 是全局安装的，还是从源码检出运行的。为此 operad 在 <code>&lt;home&gt;/node_modules/@operad-io/engine</code> 保留一个链接，并在安装位置移动时更新它；你放在那里的真实文件夹不会被动。其他 <code>@operad-io</code> 包不会被链接。插件的 step 用它的字符串 <code>&quot;&lt;plugin&gt;/&lt;step&gt;&quot;</code> 指明，不需要导入。</p>
 <p>文件在 <code>defineFlow</code> 内部给出的名称无关紧要；起作用的是文件名。文件名使用字母、数字、<code>.</code>、<code>_</code> 和 <code>-</code>，并以字母或数字开头。</p>
 <h2 id="using-them">使用它们<a class="anchor" href="#using-them" aria-label="链接到本节">#</a></h2>
-<ul><li><code>operad flows</code> 列出它们，插件一栏为 <code>home</code>。</li><li><code>operad routines add --flow home:nightly --schedule &quot;0 3 * * *&quot;</code> 按 schedule 启动其中一个。</li><li><code>operad routines to-flow &lt;id&gt;</code> 把一个运行单条命令的定时任务变成这样一个文件，可以直接编辑，并让该定时任务指向它。</li></ul>
+<ul><li><code>operad flows</code> 列出它们，插件一栏为 <code>home</code>。</li><li><code>operad start home:nightly</code> 现在启动其中一个一次；见<a href="#starting-one-by-hand">手动启动</a>。</li><li><code>operad routines add --flow home:nightly --schedule &quot;0 3 * * *&quot;</code> 按 schedule 启动其中一个。</li><li><code>operad routines to-flow &lt;id&gt;</code> 把一个运行单条命令的定时任务变成这样一个文件，可以直接编辑，并让该定时任务指向它。</li></ul>
+<h2 id="starting-one-by-hand">手动启动<a class="anchor" href="#starting-one-by-hand" aria-label="链接到本节">#</a></h2>
+<pre data-ui><code class="lang-sh">operad start home:nightly
+operad start home:nightly --params '{&quot;folder&quot;:&quot;/tmp&quot;}'</code></pre>
+<p>这条命令打印 <code>started &lt;run&gt;</code>。由 <code>serve</code> 运行它，所以在 <code>serve</code> 停着时启动的 run 会等到它再次启动。它和其他 run 一样：进行中时出现在 <code>operad running</code> 里，<code>operad history &lt;run&gt;</code> 说明是谁启动的、每个 step 做了什么。客户端用 <code>POST /v1/flows/start</code> 做同样的事（见 <a href="../../../zh/docs/http/#flows">http</a>）。</p>
+<p><code>--params</code> 是一个 JSON 对象，flow 的 step 可以把它作为 run 的 params 读取；flow 不需要时省略它。这个 run 属于 <code>flow:home:nightly</code>，和该 flow 上没有指明其他对象的定时任务一样，所以 run 还在进行的 flow 不会被再次启动。</p>
+<p>遇到以下情况时，启动会被拒绝，给出原因，并且什么也不启动：flow 没有加载（对于没能加载的文件，原因会说明为什么）、它需要的某个 step 没有加载、params 不是 JSON 对象，或者它已经在运行。只有 home 中的 flow 能这样启动；插件的 flow 由它的插件启动。</p>
 <h2 id="loading">加载<a class="anchor" href="#loading" aria-label="链接到本节">#</a></h2>
 <p>这些文件在 operad 启动时加载；<code>&lt;home&gt;/flows</code> 中的文件改动时，<code>serve</code> 会重新加载，就像对插件的代码那样（见 <a href="../../../zh/docs/cli/">cli</a>）。无法加载的文件会被拒绝：原因会指出该文件，并写到错误输出。其他文件和 <code>serve</code> 不受影响。已被另一个 flow 使用的名称也以同样的方式被拒绝。</p>
+<p>文件没能加载的 flow，它的 run 会失败，并说明该 flow 没有加载。如果 <code>serve</code> 还持有之前读到的这个 flow，run 会改为等待，等文件加载之后再继续。</p>
     <p class="src"><a href="https://github.com/operad-io/operad/blob/main/docs/user/home-flows.md">查看英文原文</a></p>
     <nav class="pn" aria-label="上一页和下一页">
       <a class="prev" href="../dev/"><small>上一页</small>dev.json 和 dev 插件</a>
       <a class="next" href="../access/"><small>下一页</small>访问</a>
     </nav>
   </main>
-  
+  <aside class="tile toc-wrap"><nav class="toc" aria-label="本页目录"><p class="s3">本页目录</p><ul><li class="l2"><a href="#using-them">使用它们</a></li><li class="l2"><a href="#starting-one-by-hand">手动启动</a></li><li class="l2"><a href="#loading">加载</a></li></ul></nav></aside>
 </div>
 
 <footer class="foot docs-foot">

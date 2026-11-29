@@ -20,7 +20,7 @@ description: 所有 OPERAD_ 环境变量，以及 operad 读取的其他变量�
 | `OPERAD_RELOAD_POLL_MS` | integer | `5000` | 毫秒，大于 0 | `serve` 多久查看一次文件是否有变化，以及 run 的进程多久等待一次无法加载的代码。不是正数的值会回退到 5000。 |
 | `OPERAD_RELOAD_CHECK_MS` | integer | `90000` | 毫秒，大于 0 | `serve` 为一次变更代码的检查等待多久，之后它保留旧代码、说明这一点并再次尝试（见 [Changed code](cli.md#changed-code)）。不是正数的值会回退到 90000。 |
 | `OPERAD_RELOAD_PROBE_MS` | integer | `60000` | 毫秒，大于 0 | 加载变更代码的新进程最长可以运行多久，之后 `serve` 结束它并保留旧代码。不是正数的值会回退到 60000。 |
-| `OPERAD_RELOAD_RETRY_MS` | integer | `300000` | 毫秒，大于 0 | 没有文件变化时，`serve` 多久再次尝试一项被它搁置的变更，这样一时的故障不会让它一直停留在旧代码上。不是正数的值会回退到 300000。 |
+| `OPERAD_RELOAD_RETRY_MS` | integer | `300000` | 毫秒，大于 0 | 没有文件变化时，`serve` 多久再次尝试一项被它搁置的变更，这样一时的故障不会让它一直停留在旧代码上。它也是 `serve` 和 run 的进程在对变更代码的检查失败之前，等待缺失的运行时的时长。不是正数的值会回退到 300000。 |
 | `OPERAD_CHECK_BASE` | commit | `HEAD` 与 `origin/main` 的 merge base | commit 名称 | `check-changed.sh` 选取一项变更涉及的包时：用来比较的 commit。git 无法解析的名称会使脚本停止。 |
 | `OPERAD_CHECK_HOST` | ssh destination | 未设置：检查在本机运行 | `user@host` | `remote-check.sh` 运行命令时：设置后，命令在该主机上运行。为空表示在本机。 |
 | `OPERAD_CHECK_SLOTS` | integer | `1` | 整数，1 或更大 | 主机上同时运行多少个任务检查；每个 slot 有自己的锁和 tree。其他任何值都会使脚本停止，并给出指明该变量的消息。 |
@@ -53,6 +53,9 @@ description: 所有 OPERAD_ 环境变量，以及 operad 读取的其他变量�
 | `OPERAD_REMOTE` | string | 总是设置 | remote 的名称 | 在 `dev` cleanup 或 integration 命令的环境中。 |
 | `OPERAD_RUN` | string | 总是设置 | `<run id>:<step>` | 在 step 的进程的环境中：它指明 run 和 step，使 `serve` 能找到 step 留下的仍在运行的东西。移除它的子进程不会被回收。 |
 | `OPERAD_RUN_HOME` | path | 总是设置 | home 路径 | 在 step 的进程的环境中，使两个 home 永不相遇。 |
+| `OPERAD_PTY` | string | 总是设置 | 一个随机 id | 在[终端](terminal.md)的进程的环境中，这样一条已结束的命令留下还在运行的东西可以被找到并停止。去掉它的子进程不会被这样找到。 |
+| `OPERAD_OPTIONAL_PLUGINS` | JSON 对象 | `operad` 打开 home 时设置 | 插件名，各自带它的模块 | 在 `operad` 启动的东西的环境中：随附的可选插件，这样 agent 调用的工具可以读取 `config.json` 没有写的插件的设置指南。 |
+| `OPERAD_STAND_IN_PLUGINS` | JSON 对象 | `operad` 打开 home 时设置 | 包名，各自带一个插件模块的路径 | 在 `operad` 启动的东西的环境中：还没有安装的随附包由什么代为加载，例如 `operad serve` 安装它之前的 `terminal`。 |
 | `OPERAD_SERVE_SUPERVISED` | flag | 未设置 | `1` | 由因代码变更而重启 `serve` 的进程设置；在子进程看到自己的环境之前被移除。不要自己设置。 |
 | `OPERAD_SERVE_REPLACES` | flag | 未设置 | `1` | 设置在由卡住的 serve 启动来取代它的那个 `serve` 上；在子进程看到自己的环境之前被移除。不要自己设置。 |
 
@@ -62,9 +65,8 @@ description: 所有 OPERAD_ 环境变量，以及 operad 读取的其他变量�
 |---|---|---|---|---|
 | `EDITOR` | command | 未设置 | 编辑器命令行 | `operad dev task edit`，当 stdin 是终端或没有带来 brief 时：编辑器打开当前的 brief。它通过 `/bin/sh -c '<editor> "$1"'` 运行。非零退出会使命令失败，并给出 `"<editor>" exited with code <n>`。 |
 | `VISUAL` | command | 未设置 | 编辑器命令行 | 仅在 `EDITOR` 未设置时使用。`EDITOR` 设为空值或空白值时不会回退到 `VISUAL`；命令会报告没有设置编辑器。 |
-| `HOME` | path | 该账户的 home | 目录路径 | 默认的 home（`~/.operad`）、`~` 展开以及 radian 配置路径。 |
-| `PATH` | 目录列表 | 该账户的 `PATH` | 用 `:` 分隔的目录 | 查找 `radian`、`pi`、`claude`、git 以及命令启动的其他程序。不带 `/` 的命令名必须在 `PATH` 中。 |
-| `RADIAN_CONFIG` | path | `$HOME/.radian/config/config.toml` | 文件路径 | radian harness 从该文件读取它自己的 provider 设置。 |
+| `HOME` | path | 该账户的 home | 目录路径 | 默认的 home（`~/.operad`）以及 `~` 展开。 |
+| `PATH` | 目录列表 | 该账户的 `PATH` | 用 `:` 分隔的目录 | 查找 `pi`、`claude`、`codex`、git 以及命令启动的其他程序。不带 `/` 的命令名必须在 `PATH` 中。 |
 | `BASH_ENV` | path | 未设置 | 文件路径 | pi worker 在启动之前把它从自己的环境中删除，因此 shell 启动文件不能改变工具调用。 |
 | `ENV` | path | 未设置 | 文件路径 | 出于同样的原因被 pi worker 删除。 |
 | `TMPDIR` | path | 系统临时目录 | 目录路径 | 传给 bot 的 MCP server，使该 server 能找到临时文件。 |

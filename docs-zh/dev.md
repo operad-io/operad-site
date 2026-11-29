@@ -66,7 +66,7 @@ plan -> tasks (draft) -> confirm -> ready -> code -> test -> review -> you merge
 仓库的 `dev.json` 是 JSON；schema 是 `packages/dev/dev.schema.json`。
 文件缺失时使用下面的默认值。每个 step 和每次 scheduler 轮询都会重新读取该文件；当文件变得无效时，最后一份有效的设置继续生效，`operad pending` 会为该仓库显示一项（见 [当 `dev.json` 无效时](#when-devjson-is-not-valid)）。错误的值会被拒绝，并在前面带上字段路径，例如 `workers.claude.fallback: ...`。
 
-既没有写 `worker` 也没有写 `workers` 的文件使用一个 worker，它的 `use` 是 home 的 `config.json` 中启用的第一个 harness，顺序为 `radian`、`claude`、`pi`、`codex`；省略 `reviewer.use` 的文件使用同一个 harness。没有启用任何 harness 时，两者都是 `radian/agent`。
+既没有写 `worker` 也没有写 `workers` 的文件使用一个 worker，它的 `use` 是 home 的 `config.json` 中启用、且它的 agent 在这台机器上的第一个 harness，顺序为 `claude`、`pi`、`codex`（agent 在机器上指它的命令在 `PATH` 上或写在它的设置中，或 home 中有 operad 自己的 pi；只写了 agent 自己名字的 `claude` 或 `pi` 的 `command` 不算）；一个都没有时，用启用的第一个。省略 `reviewer.use` 的文件使用同一个 harness。没有启用任何 harness 时，两者都是 `pi/agent`。
 
 ### 仓库和它的 worker {#the-repository-and-its-workers}
 
@@ -80,8 +80,8 @@ plan -> tasks (draft) -> confirm -> ready -> code -> test -> review -> you merge
 | `dev.worktrees` | string | 未设置 | `worktreeRoot` 的旧名称；`worktreeRoot` 不存在时读取 | 读取文件时 | 拒绝，使用相同的两条消息，其中指明 `worktrees` |
 | `dev.concurrency` | integer | 未设置：只由各 pool 的数量决定其上限 | `1` 或更大 | 下一次 scheduler 轮询；正在运行的任务不会被停止 | 拒绝：`concurrency: must be a positive integer` |
 | `dev.sandbox` | string | 未设置 | 任意字符串；保留它是为了让旧文件仍然有效 | 从不；该值被忽略 | 忽略 |
-| `dev.worker` | object | 既没有写 `worker` 也没有写 `workers` 时为 `{ "use": <first enabled harness>, "args": [] }` | 下面的键；不允许与 `workers` 同时出现 | 读取文件时 | 拒绝：`worker: cannot be set together with workers; use one or the other` |
-| `dev.worker.use` | string | home 中启用的第一个 harness（没有启用时为 `radian/agent`） | step 名称 `<plugin>/<step>` | worker step 开始时 | 拒绝：`worker.use: must be a non-empty string` |
+| `dev.worker` | object | 既没有写 `worker` 也没有写 `workers` 时为 `{ "use": <default harness>, "args": [] }` | 下面的键；不允许与 `workers` 同时出现 | 读取文件时 | 拒绝：`worker: cannot be set together with workers; use one or the other` |
+| `dev.worker.use` | string | 上面所说的默认 harness（没有启用时为 `pi/agent`） | step 名称 `<plugin>/<step>` | worker step 开始时 | 拒绝：`worker.use: must be a non-empty string` |
 | `dev.worker.args` | array of strings | `[]` | 传给该 step 的参数 | worker step 开始时 | 拒绝：`worker.args: must be an array of strings` |
 | `dev.worker.wallTimeSecs` | number | 未设置 | 大于 `0` | worker step 开始时 | 拒绝：`worker.wallTimeSecs: must be a positive number of seconds` |
 | `dev.worker.stallSecs` | number | 未设置 | 大于 `0` | worker step 开始时 | 拒绝：`worker.stallSecs: must be a positive number of seconds` |
@@ -147,7 +147,7 @@ plan -> tasks (draft) -> confirm -> ready -> code -> test -> review -> you merge
 | `dev.work` | object | `{ "wrapUpAt": 0.85 }` | 下面的键 | work step 开始时 | 拒绝：`work: must be an object` 或 `work.<key>: is not a work setting` |
 | `dev.work.wrapUpAt` | number | `0.85` | 大于 `0` 且小于 `1` | work step 用掉其时间限制的这一比例时 | 拒绝：`work.wrapUpAt: must be a number above 0 and below 1` |
 | `dev.reviewer` | object | 下面的 reviewer 默认值 | 下面的键 | review step 开始时 | 拒绝：`reviewer: must be an object` 或 `reviewer.<key>: is not a reviewer setting` |
-| `dev.reviewer.use` | string | home 中启用的第一个 harness（没有启用时为 `radian/agent`） | step 名称 `<plugin>/<step>` | 评审开始时 | 拒绝：`reviewer.use: must be a non-empty string` |
+| `dev.reviewer.use` | string | 上面所说的默认 harness（没有启用时为 `pi/agent`） | step 名称 `<plugin>/<step>` | 评审开始时 | 拒绝：`reviewer.use: must be a non-empty string` |
 | `dev.reviewer.args` | array of strings | `[]` | 传给该 step 的参数 | 评审开始时 | 拒绝：`reviewer.args: must be an array of strings` |
 | `dev.reviewer.firstArgs` | array of strings | 未设置 | 一次 attempt 的首次评审的参数 | 一次 attempt 的首次评审开始时 | 拒绝：`reviewer.firstArgs: must be an array of strings` |
 | `dev.reviewer.first` | object | 未设置 | 下面的键；设置的值在首次评审中取代 reviewer 自己的值 | 一次 attempt 的首次评审开始时 | 拒绝：`reviewer.first: must be an object` 或 `reviewer.first.<key>: is not a first review setting` |
@@ -294,7 +294,7 @@ worker 启动之前，work step 会记录主检出的 `git status`，以及其�
 
 ```sh
 operad dev repo remove operad-ios
-mv ~/Code/radian-ios ~/Code/operad-ios
+mv ~/Code/ios ~/Code/operad-ios
 operad dev repo add ~/Code/operad-ios --name operad-ios
 ```
 
@@ -336,13 +336,13 @@ harness 报告模型错误（`unavailable` 或 `usage_limit`），或其错误�
 
 ## reviewer 在哪里写它的报告 {#where-the-reviewer-writes-its-report}
 
-reviewer 在任务的 gate worktree 中运行，而有些 agent（例如 radian）不能写到它们所运行的文件夹之外。因此每次 reviewer 调用都被告知，把报告写到该 worktree 内的 `.operad/review/<run>-attempt-<n>-review-<round>-try-<k>.json`，这个路径在每次调用中都是新的（`k` 是这一轮中在它之前的调用次数）。`dev` 在那里读取报告并检查它，在 store 的 `dev/reviews/<run>/` 下保留自己的副本；那份副本才是记录。`dev` 从不删除、截断或覆盖 review 工作区中的文件：它在 `.operad/review` 缺失时创建它，并拒绝通过链接或覆盖已有文件来写入，而是让评审失败并给出该路径。gate worktree 是可丢弃的，会被下一个 gate step 替换，报告随之被移除。没有写报告就结束的 reviewer 显示为 `could not write the report` 及其最后一条消息；没有通过检查的文件显示为 `wrote an invalid report`。
+reviewer 在任务的 gate worktree 中运行，而有些 agent 不能写到它们所运行的文件夹之外。因此每次 reviewer 调用都被告知，把报告写到该 worktree 内的 `.operad/review/<run>-attempt-<n>-review-<round>-try-<k>.json`，这个路径在每次调用中都是新的（`k` 是这一轮中在它之前的调用次数）。`dev` 在那里读取报告并检查它，在 store 的 `dev/reviews/<run>/` 下保留自己的副本；那份副本才是记录。`dev` 从不删除、截断或覆盖 review 工作区中的文件：它在 `.operad/review` 缺失时创建它，并拒绝通过链接或覆盖已有文件来写入，而是让评审失败并给出该路径。gate worktree 是可丢弃的，会被下一个 gate step 替换，报告随之被移除。没有写报告就结束的 reviewer 显示为 `could not write the report` 及其最后一条消息；没有通过检查的文件显示为 `wrote an invalid report`。
 
-## harness 插件：claude、codex、pi 和 radian {#the-harness-plugins-claude-codex-pi-and-radian}
+## harness 插件：claude、codex 和 pi {#the-harness-plugins-claude-codex-and-pi}
 
 ### 为什么需要它们 {#why-they-exist}
 
-operad 不自带 agent。它驱动你已经安装的那些：你的 `claude`、`codex`、`pi` 和 `radian`。每个 agent 的登录、更新和额度都留在你自己的安装里：operad 不下载任何 agent，也不替你登录。harness 插件让 flow 能用同一种方式启动其中任何一个，即名为 `<plugin>/agent` 的 step，并读取同一种结果，不论运行的是哪个 agent。任务用哪个 agent 不由 harness 选择，而是由 flow 的 worker 和 pool 决定。
+operad 不自带 agent。它驱动你已经安装的那些：你的 `claude`、`codex` 和 `pi`。每个 agent 的登录、更新和额度都留在你自己的安装里：operad 不替任何 agent 登录，它唯一会下载的 agent 是 pi，而且只在你没有自己的 `pi` 时。harness 插件让 flow 能用同一种方式启动其中任何一个，即名为 `<plugin>/agent` 的 step，并读取同一种结果，不论运行的是哪个 agent。任务用哪个 agent 不由 harness 选择，而是由 flow 的 worker 和 pool 决定。
 
 ### 它们如何工作 {#how-they-work}
 
@@ -360,14 +360,13 @@ operad 不自带 agent。它驱动你已经安装的那些：你的 `claude`、`
 
 - `claude`：通过 Claude Agent SDK 运行你自己的 `claude`，使用 `claude` 已有的登录。一个 step 是一个前台回合。
 - `pi`：使用你安装的 pi 库（从 `PATH` 上的 `pi` 找到），没有时使用 operad 安装在 home 中的固定版本，并在子进程中加载它。它需要 1.5.0 或更新版本的 pi。
-- `radian`：在该目录中运行 `radian exec`。radian 不能放行一次性权限，所以带有一次性权限的 profile 对它会被拒绝。当 home 没有启用任何 harness 时，它是兜底的默认值。
-- `codex`：启动你的 `codex app-server`，并使用 Codex 自己的 JSON-RPC，用的是你的 Codex 登录。在执行 `operad plugin enable codex` 之前它是关闭的。Codex 自己的 sandbox 保持开启，只允许写入 worktree，并且 Codex 被设置为就离开 sandbox 的操作询问 operad；access profile 回答这些命令和文件改动请求。订阅登录给不出费用，所以 `costMicros` 是 `null`。
+- `codex`：启动你的 `codex app-server`，并使用 Codex 自己的 JSON-RPC，用的是你的 Codex 登录。新 home 中它是开启的；之前创建的 home 需要 `operad plugin enable codex`。Codex 自己的 sandbox 保持开启，只允许写入 worktree，并且 Codex 被设置为就离开 sandbox 的操作询问 operad；access profile 回答这些命令和文件改动请求。订阅登录给不出费用，所以 `costMicros` 是 `null`。
 
 时间上限和按模型的上限见后面的几节。
 
 ## 限制同一模型的 run {#limiting-runs-of-one-model}
 
-当多个 run 同时使用同一个模型时，provider 可能返回 HTTP 429。`radian`、`pi`、`claude` 和 `codex` 插件可以对此加以限制。在插件的 `settings` 中设置 `concurrency`：
+当多个 run 同时使用同一个模型时，provider 可能返回 HTTP 429。`pi`、`claude` 和 `codex` 插件可以对此加以限制。在插件的 `settings` 中设置 `concurrency`：
 
 ```json
 {
@@ -393,7 +392,6 @@ operad 不自带 agent。它驱动你已经安装的那些：你的 `claude`、`
 | `pi` | `pi:<model>` | `--model` 参数，否则是插件的 `model` 设置；两者都没有时，该 step 不受限制 |
 | `claude` | `claude:<model>` | `--model` 参数，否则是插件的 `model` 设置；两者都没有时，该 step 不受限制 |
 | `codex` | `codex:<model>` | `--model` 参数，否则是插件的 `model` 设置；两者都没有时，该 step 不受限制 |
-| `radian` | `radian:<provider>/<model>` | 仅来自 `--provider` 和 `--model` 参数（没有 `--provider` 时只用模型）；radian 没有 `model` 设置，没有 `--model` 的 step 不受限制 |
 
 模型从 step 自己的 `args` 中读取，`--model value` 或 `--model=value` 两种形式都可以；标志重复时以最后一个为准。只在 flow 的 `args` 中指明的模型不会被看到。
 
@@ -401,7 +399,7 @@ operad 不自带 agent。它驱动你已经安装的那些：你的 `claude`、`
 
 ### `codex` 的设置 {#the-codex-settings}
 
-`codex` 通过 `codex app-server`（Codex 自己的 JSON-RPC 接口）运行用户自己的 Codex。它不在默认 config 里：用 `operad plugin enable codex` 启用它。operad 自己不带 Codex：把 `codex` 放进 `PATH`（客户端是针对 codex-cli `0.166.0` 构建的；更旧的会被拒绝），再运行一次 `codex login`；operad 使用你自己的 Codex 登录。`operad plugin check codex` 会报告 Codex 版本、app-server 命令和登录方式，并在已安装的 Codex 没有 app-server、太旧或没有登录时说明该怎么做。它的设置在 `config.json` 的 `codex` 一节中：
+`codex` 通过 `codex app-server`（Codex 自己的 JSON-RPC 接口）运行用户自己的 Codex。新 home 中它是开启的；在之前创建的 home 中，用 `operad plugin enable codex` 打开它。operad 自己不带 Codex：把 `codex` 放进 `PATH`（客户端是针对 codex-cli `0.166.0` 构建的），再运行一次 `codex login`；operad 使用你自己的 Codex 登录。`operad plugin check codex` 会报告 Codex 版本、app-server 命令和登录方式。Codex 太旧或没有登录时，它打印 `not set up:` 并说明该怎么做；已安装的 Codex 没有 app-server，或它的版本或登录信息读不出来时，它会失败。它的设置在 `config.json` 的 `codex` 一节中：
 
 | 设置 | 类型 | 默认值 | 作用 |
 |---|---|---|---|
@@ -417,11 +415,11 @@ Codex 自己的 sandbox 保持开启（`workspace-write`），它的 approval po
 
 ### `pi` 的设置 {#the-pi-settings}
 
-`pi` 运行 pi coding agent，而不是 radian。`pi` 在 `PATH` 上时，新的 home 会启用它；`PATH` 上没有任何 agent 命令时，新的 home 会启用它并安装 operad 自己的 pi。之后可以用 `operad plugin enable pi` 启用它。
+`pi` 运行 pi coding agent。新的 home 会启用它。`PATH` 上没有 `pi` 命令时，不管你还有哪些别的 agent，operad 都会安装它自己的 pi。如果也没有 `claude`，`operad init`（以及不带命令的 `operad`）会立即安装它。有 `claude` 时，`operad serve` 在开始服务后安装它并重新加载，这样你第一次启动不用等。你关掉了 `pi` 的 home 会保持关闭，什么也不下载。operad 自己的 pi 已经装过或装失败过的地方，`operad init` 会把它更新到这个 operad 固定的版本（或者再试一次）；有 `claude` 时，不带命令的 `operad` 把这件事留给 `operad serve`。
 
-**安装 pi。** `pi` 在 `PATH` 上时，operad 使用你安装的 pi，用 bun（`bun add -g @earendil-works/pi-coding-agent`）或 npm（`npm i -g @earendil-works/pi-coding-agent`）安装。没有时，operad 在首次使用时把 `@earendil-works/pi-coding-agent` `1.6.0` 安装到 home 的插件项目中；这需要联网一次，下载失败时会说明，再运行一次 enable 或 `operad init` 就会重试。它接受的最旧的 pi 是 `1.5.0`。`operad plugin check` 在 `PATH` 上和 operad 安装在 home 中的 `pi` 都找不到时失败，所以没有 `pi` 的 home 会一直通不过检查，直到你运行 `operad plugin enable pi` 或 `operad init`。你的 pi 更旧时，检查会同时指出两个版本。要使用另一个 pi，把 `config.json` 的 `pi` 一节中的 `command` 设为它的路径。是 shell 包装脚本的 `pi` 会被拒绝，并指出它的路径；请把 `command` 指向该包的 bin（`.../@earendil-works/pi-coding-agent/dist/bundle/cli.js`）。
+**安装 pi。** `pi` 在 `PATH` 上时，operad 使用你安装的 pi，用 bun（`bun add -g @earendil-works/pi-coding-agent`）或 npm（`npm i -g @earendil-works/pi-coding-agent`）安装。没有时，operad 按上面所说把 `@earendil-works/pi-coding-agent` `1.7.0` 安装到 home 的插件项目中；这需要联网一次。下载失败时会说明原因（`operad serve` 把它写进 pi 的安装日志），但不会让 `operad init` 或 `serve` 停下；下次启动会再试，`operad plugin enable pi` 也会。安装因为等 home 中另一次安装等得太久，或者结束时库并不完整，也是这样处理。你机器上的问题，例如无效的 `plugins/package.json` 或被拒绝的权限，会让 `operad init` 失败。它接受的最旧的 pi 是 `1.5.0`。`PATH` 上没有 `pi`，home 中也没有 operad 安装的那一份时，`pi` 就没有设置好：它不会作为 agent 提供，它的检查会说明 `operad serve` 启动时会安装它，或者让你运行 `operad plugin enable pi`。你的 pi 更旧时，检查打印 `not set up:` 并同时指出两个版本。要使用另一个 pi，把 `config.json` 的 `pi` 一节中的 `command` 设为它的路径。是 shell 包装脚本的 `pi` 会被拒绝，并指出它的路径；请把 `command` 指向该包的 bin（`.../@earendil-works/pi-coding-agent/dist/bundle/cli.js`）。
 
-**登录 pi。** 要用你的 ChatGPT 套餐，运行 pi 自己的登录 `pi auth login openai-codex`；operad 不运行这个登录。`pi` 不在你的 `PATH` 上时，用 operad 安装的那个 pi 的完整路径运行同一条命令（登录提问会打印它）。登录完成后 operad 就会用上它，不需要重启 `serve`。要用 API key，回答 operad 的登录提问，或者运行 `pi` 并输入 `/login`。operad 使用你自己的 pi 登录，即凭据文件 `~/.pi/agent/auth.json`（`authPath` 可指定另一个文件）。operad 从不读取该文件，只把路径交给 pi。pi 和 operad 可能同时刷新同一个登录；pi 会为此给文件加锁。
+**登录 pi。** 要用你的 ChatGPT 套餐，运行 pi 自己的登录 `pi auth login openai-codex`；operad 不运行这个登录。`pi` 不在你的 `PATH` 上时，用 operad 安装的那个 pi 的完整路径运行同一条命令（登录提问会给出它，`operad pending` 会把它单独打印在一行，终端 UI、Telegram 和 MCP 的 `pending` 工具也一样）。`serve` 在运行时，`operad bot login <bot>` 会等这个提问出现，最多 30 秒，并以同样的方式打印这条命令。登录完成后 operad 就会用上它，不需要重启 `serve`。要用 API key，回答 operad 的登录提问，或者运行 `pi` 并输入 `/login`。这个提问先列出 Anthropic、OpenAI、Google 和 OpenRouter，再按名称列出其他 provider。operad 知道 provider 创建 key 的页面时，key 的提问会链接到那里。provider 对 API key 的计费与 Claude 或 ChatGPT 订阅是分开的；订阅或套餐的 token，例如 GitHub Copilot 的，用的则是那个套餐。选择 provider 有五分钟，从 key 的提问打开起有十分钟（`config.json` 中的 `ask.graceSecs` 可以把两者都缩短）。登录失败时，bot 的 Log in 项留在 Pending 中；原因在 bot 的 history 里，客户端从 `GET /v1/objects/bot:<name>` 的 `lastRun.reason` 读取它。pi 可能不经试用就保存一个 key，所以错误的 key 可能直到第一次回复才显现出来。operad 使用你自己的 pi 登录，即凭据文件 `~/.pi/agent/auth.json`（`authPath` 可指定另一个文件）。operad 从不读取该文件，只把路径交给 pi。pi 和 operad 可能同时刷新同一个登录；pi 会为此给文件加锁。
 
 **用哪个模型。** 模型是 pi 自己的默认值，即 `pi` 为你启动时用的那个，除非 `model` 设置（`provider/id`）指名了一个。`thinkingLevel` 的作用方式相同。pi 的自定义模型在 `~/.pi/agent/models.json`（`modelsPath`）中。
 
@@ -451,17 +449,17 @@ Codex 自己的 sandbox 保持开启（`workspace-write`），它的 approval po
 
 当它们的 harness 是 pi 时，`reviewer.fallback.args` 和 `reviewer.firstArgs` 遵循同样的规则。
 
-**切换回去。** 把 `use` 改回 `"radian/agent"` 并带上它的 `args`（`--provider`、`--model`）。不需要停用 `pi`；`operad plugin disable pi` 会移除它。
+**切换回去。** 把 `use` 改回它之前写的 step，并带上那个 step 的 `args`。不需要停用 `pi`；`operad plugin disable pi` 会移除它。
 
 该 step 的结果和模型错误的规则见 [pi 参考](../../packages/harness/pi/REFERENCE.md)。
 
 ### `claude` 的设置 {#the-claude-settings}
 
-`claude` 运行 `claude`，即 Anthropic 的 coding agent，而不是 radian。`claude` 在 `PATH` 上时，新的 home 会启用它；之后可以用 `operad plugin enable claude` 启用它。
+`claude` 运行 `claude`，即 Anthropic 的 coding agent。只有 `claude` 在 `PATH` 上时，新的 home 才会启用它；之后可以用 `operad plugin enable claude` 启用它。
 
 在 workspace checkout 之外，启用时会把 `@operad-io/harness-claude` 和它需要的 Agent SDK 客户端安装到 `~/.operad/plugins` 下的一个 Bun 项目中，跳过 SDK 的可选平台包；`operad init` 在创建启用了 `claude` 的 home 时会做这件事。它不会安装 `claude` 本身。第一次启用需要能访问 npm registry 的网络。当该包没有安装时，`operad plugin check claude` 会指出安装它的命令。
 
-**安装 claude 并登录。** operad 自己不带 claude：它使用你安装的那一个（见 https://code.claude.com），所以 `PATH` 上必须有 `claude` 命令。运行一次 `claude` 并登录。operad 使用你自己的登录，不传入任何自己的凭据。`operad plugin check` 会运行 `claude --version` 和 `claude auth status`，并报告 claude 版本、Agent SDK 版本和登录方式（例如 `claude.ai (max)`）。没有 `claude`、claude 比 `2.1.319` 更旧或没有登录时，它会失败并说明该怎么做。SDK 版本只做报告。要使用另一个 claude，把 `config.json` 的 `claude` 一节中的 `command` 设为它的路径。
+**安装 claude 并登录。** operad 自己不带 claude：它使用你安装的那一个（见 https://code.claude.com），所以 `PATH` 上必须有 `claude` 命令。运行一次 `claude` 并登录。operad 使用你自己的登录，不传入任何自己的凭据。`operad plugin check` 会运行 `claude --version` 和 `claude auth status`，并报告 claude 版本、Agent SDK 版本和登录方式（例如 `claude.ai (max)`）。没有 `claude`、claude 比 `2.1.319` 更旧或没有登录时，它打印 `not set up:` 并说明该怎么做。你设置的 `command` 找不到 claude，或 claude 的版本或登录信息读不出来时，它会失败。SDK 版本只做报告。要使用另一个 claude，把 `config.json` 的 `claude` 一节中的 `command` 设为它的路径。
 
 **没有浏览器的机器。** 在可以登录的机器上运行 `claude setup-token`；它会打印一个代表你的 claude 订阅的 token，有效期一年。在没有浏览器的机器上，把它作为 `CLAUDE_CODE_OAUTH_TOKEN` 放进 `operad serve` 的环境中。operad 把整个环境原样交给 claude，从不读取、记录或保存该 token。把它当作密码对待，不要放进 `config.json`。
 
@@ -502,7 +500,7 @@ Codex 自己的 sandbox 保持开启（`workspace-write`），它的 approval po
 }
 ```
 
-**切换回去。** 把 `use` 改回 `"radian/agent"` 并带上它的 `args`。不需要停用 `claude`；`operad plugin disable claude` 会移除它。
+**切换回去。** 把 `use` 改回它之前写的 step，并带上那个 step 的 `args`。不需要停用 `claude`；`operad plugin disable claude` 会移除它。
 
 ### claude 下的长命令 {#long-commands-under-claude}
 
@@ -521,14 +519,13 @@ Codex 自己的 sandbox 保持开启（`workspace-write`），它的 approval po
 用户自己 shell 配置中的 alias 或函数，例如把 `ls` 定义为 `eza --git --hyperlink`，不得改变 agent run 中命令的行为。
 
 - `pi`：pi 以 `bash -c` 运行每条命令（非交互式 shell，没有 rc 文件，因此没有 alias 或函数）。worker 还会从其环境中移除 `BASH_ENV` 和 `ENV`，这两个变量会让非交互式 shell 读取一个文件。
-- `radian`：radian 运行 `/bin/sh -c`，它不读取用户的配置。
 - `claude`：claude 的 Bash 工具在每条命令之前 source 用户的 `~/.zshrc` 或 `~/.bashrc` 的一份快照，而 claude 没有受支持的开关（环境变量或设置）可以关闭该快照。`CLAUDE_CODE_SHELL` 只决定使用 zsh 还是 bash；快照是从主目录读取的。operad 不绕过这一点：如果用户的 rc 文件定义了会卡住（或改变输出）常用命令的 alias，应当在那里加以防护，例如在 alias 外面加 `[[ -o interactive ]]`，或者只在 agent 不读取的文件中定义它。上面的 `bashTimeoutSecs` 限制仍会在时间到后停止被卡住的命令。
 
 ## 在 flow 之间共享 agent：`pool` 插件 {#sharing-agents-between-flows-the-pool-plugin}
 
 ### 为什么需要 pool 插件 {#why-the-pool-plugin-exists}
 
-agent run 花的是账号的钱，而不是仓库的：一个 Claude 或 Codex 登录服务于机器上的每个仓库。两个仓库各自允许同时三个 Claude run，就没有任何东西限制总数；而 harness 按模型的 `concurrency`（见[限制同一模型的 run](#limiting-runs-of-one-model)）限制的是一个模型，不是机器上同一个 harness 的 run 数。`pool` 插件给每个仓库和 flow 一组命名的 worker，并给 home 为每个 harness 定一个总上限。它不统计直接调用 harness step 的 run，在新的 home 中是关闭的；用 `operad plugin enable pool` 打开它。
+agent run 花的是账号的钱，而不是仓库的：一个 Claude 或 Codex 登录服务于机器上的每个仓库。两个仓库各自允许同时三个 Claude run，就没有任何东西限制总数；而 harness 按模型的 `concurrency`（见[限制同一模型的 run](#limiting-runs-of-one-model)）限制的是一个模型，不是机器上同一个 harness 的 run 数。`pool` 插件给每个仓库和 flow 一组命名的 worker，并给 home 为每个 harness 定一个总上限。它不统计直接调用 harness step 的 run，在新的 home 中是开启的；之前创建的 home 需要 `operad plugin enable pool`。
 
 ### pool 插件如何工作 {#how-the-pool-plugin-works}
 
@@ -605,7 +602,7 @@ worker 有这些字段；任何其他字段都会被拒绝。
 
 ## `dev.json`：workers 和 pools {#devjson-workers-and-pools}
 
-`dev` 插件的 work step 通过 `pool/agent` 运行每个任务，所以 `dev` 需要启用 `pool` 插件。新的 home 两者都不启用，`operad plugin enable dev` 会连同 `dev` 一起打开 `pool` 和 `shell`，并说明它打开了哪些。仓库在 `<repository>/.operad/dev.json` 中选择它的 worker；`dev` 读取已注册仓库的主克隆中的该文件，从不读取任务 worktree 中的副本，后者带的是任务分支开始时的内容。
+`dev` 插件的 work step 通过 `pool/agent` 运行每个任务，所以 `dev` 需要启用 `pool` 插件。新的 home 两者都是开启的；在之前创建的 home 中，`operad plugin enable dev` 会连同 `dev` 一起打开 `pool` 和 `shell`，并说明它打开了哪些。仓库在 `<repository>/.operad/dev.json` 中选择它的 worker；`dev` 读取已注册仓库的主克隆中的该文件，从不读取任务 worktree 中的副本，后者带的是任务分支开始时的内容。
 
 | 字段 | 类型 | 作用 |
 |---|---|---|
@@ -627,7 +624,7 @@ worker 有这些字段；任何其他字段都会被拒绝。
   "pools": { "default": ["claude", "pi"] },
   "gate": { "commands": ["bash scripts/verify.sh"], "commandTimeoutSecs": 1800 },
   "check": { "rerun": 1, "flakyTask": 2 },
-  "reviewer": { "use": "radian/agent", "fixLevel": "major" },
+  "reviewer": { "use": "claude/agent", "fixLevel": "major" },
   "integration": { "style": "merge", "batch": 1 },
   "maxAutoRework": 2,
   "autoDefault": "off"
@@ -636,7 +633,7 @@ worker 有这些字段；任何其他字段都会被拒绝。
 
 `workers` 和 `pools` 中的错误会指明字段路径，例如 `workers.claude.fallback` 或 `pools.default[1]`。
 
-**旧的 `worker` 形式。** `worker`（`use`、`args`、`wallTimeSecs`、`stallSecs`）仍然有效，表示一个以其 harness 插件命名的 worker（`radian/agent` 对应 `radian`），其 `count` 等于 `concurrency`，单独在 pool `default` 中。它的 run 像任何 worker 的一样计入其 harness 的 home 上限。同时有 `worker` 和 `workers` 的文件，或有 `pools` 而没有 `workers` 的文件，在读取时会被拒绝。
+**旧的 `worker` 形式。** `worker`（`use`、`args`、`wallTimeSecs`、`stallSecs`）仍然有效，表示一个以其 harness 插件命名的 worker（`claude/agent` 对应 `claude`），其 `count` 等于 `concurrency`，单独在 pool `default` 中。它的 run 像任何 worker 的一样计入其 harness 的 home 上限。同时有 `worker` 和 `workers` 的文件，或有 `pools` 而没有 `workers` 的文件，在读取时会被拒绝。
 
 **同时运行多少个任务。** 每个 pool 有自己的上限：其 worker 的 `count` 之和，或在更小时取它的 `concurrency`。任务计入它所运行的 flow 的 pool：它的第一个 `code` stage 的 `pool`，或 `default`。已满的代码 pool 不会阻止使用另一个 pool 的 flow 的任务启动，反之亦然。文件设置了 `concurrency` 时，它为所有 pool 合计设上限，并且从不提高某个 pool 的上限。计划自己的 `concurrency` 仍然在此之上适用。超过上限的任务等待空位，当仓库有多个 pool 时，它的行会说明哪个 pool 满了（`waiting for the image pool's slot (T-0007)`）；超过某个 worker 自己的 `count` 或 home 上限的任务在 `pool/agent` 中等待。
 
@@ -722,4 +719,4 @@ step 以下列结果之一结束：
 | `waiting` | 该 step 停下来等待，之后会继续。 |
 | `interrupted` | 该 step 在完成之前被停止。 |
 
-结束结果适用于 `harness` 类型的插件：它们运行 agent，flow 以同样的方式读取任何 agent。`operad plugin check` 会拒绝声明了其他名称的 harness step，并指明该名称。`radian`、`pi`、`claude` 和 `codex` 的 agent step 声明 `done`、`failed`、`interrupted`，并在 harness 能恢复提问时声明 `waiting`。其他类型的插件自己命名其结果。`shell` 是 `stage`，不是 harness：它的 step 运行一个命令或一次检查并给出结论，所以它们以 `pass` 和 `fail`（检查还有 `ready` 或 `waiting`）结束，结束结果不适用于它们。
+结束结果适用于 `harness` 类型的插件：它们运行 agent，flow 以同样的方式读取任何 agent。`operad plugin check` 会拒绝声明了其他名称的 harness step，并指明该名称。`pi`、`claude` 和 `codex` 的 agent step 声明 `done`、`failed`、`interrupted`，并在 harness 能恢复提问时声明 `waiting`。其他类型的插件自己命名其结果。`shell` 是 `stage`，不是 harness：它的 step 运行一个命令或一次检查并给出结论，所以它们以 `pass` 和 `fail`（检查还有 `ready` 或 `waiting`）结束，结束结果不适用于它们。

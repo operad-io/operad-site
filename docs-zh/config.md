@@ -81,15 +81,6 @@ operad 需要一个地方保存一个人的配置：安装了哪些插件、stor
         "bashTimeoutSecs": 1800,
         "concurrency": { "opencode-go/deepseek-v4.1-flash": 2 }
       }
-    },
-    "radian": {
-      "module": "@operad-io/harness-radian",
-      "settings": {
-        "command": "radian",
-        "wallTimeSecs": 300,
-        "stallSecs": 600,
-        "concurrency": { "anthropic/claude-sonnet-4": 1 }
-      }
     }
   },
   "store": { "backend": "sqlite", "path": "store/log.sqlite" },
@@ -104,7 +95,7 @@ operad 需要一个地方保存一个人的配置：安装了哪些插件、stor
 }
 ```
 
-当 home 中没有 `config.json` 时，`operad init` 会写入一个：`chat`、`bot` 和 `memory`，再加上 `radian`、`claude` 和 `pi` 中命令在 `PATH` 上的每一个所对应的 harness 插件，按这个顺序。一个 agent 都找不到时它写入 `pi`，并在 home 中安装 operad 自己固定的 pi（这需要联网一次；再运行一次 `operad init` 会重试）。`shell`、`dev` 和 `pool` 在新 home 中是关闭的；要在仓库上工作的 home 会把它们打开。它写入位于 `store/log.sqlite` 的 store，在 `127.0.0.1:8765` 上开启的 `http`，关闭的通知，上面带有 `chat:close` 的 `mcp.actions` 列表，内容为 `["chat:close"]` 的 `mcp.confirmActions` 列表，以及 600 秒的 ask grace。这些全部写入文件；其中没有任何隐藏的默认值。完全没有 `config.json` 的 home 没有插件，也不允许任何 lead action。
+当 home 中没有 `config.json` 时，`operad init` 会写入一个，其中随附的插件都是开启的：`chat`、`bot`、`memory`、`cron`、`shell`、`pool`、`dev`、`telegram`、`terminal`，然后是各个 harness。`claude` 和 `pi` 中命令在 `PATH` 上的排在前面，接着是 `pi` 和 `codex` 中余下的；`claude` 只在找到它时才写入。`PATH` 上没有 `pi` 时，operad 在 home 中安装它自己固定版本的 pi（这需要联网一次）：如果 `claude` 也找不到，由 `operad init` 立即安装，否则由 `operad serve` 在开始服务后安装。下载失败时，下次启动会再试。它写入位于 `store/log.sqlite` 的 store，在 `127.0.0.1:8765` 上开启的 `http`，关闭的通知，上面带有 `chat:close` 的 `mcp.actions` 列表，内容为 `["chat:close"]` 的 `mcp.confirmActions` 列表，以及 600 秒的 ask grace。这些全部写入文件；其中没有任何隐藏的默认值。完全没有 `config.json` 的 home 没有插件，也不允许任何 lead action。
 
 已有的 home 不会被重写。在已有 `config.json` 的 home 上运行 `operad init` 会保持该文件不变；唯一的例外是没有 `plugins` 键的文件，它会被加上默认插件，其他什么都不改。没有 `mcp.actions` 的 `config.json` 不允许任何 lead action。在这次变更之前创建的 home 已经列出了它的插件，但可能没有 `mcp.actions`；要保留 lead 的 action，请把下面几行加入它的 `mcp` 部分，然后重启 `operad mcp`：
 
@@ -123,7 +114,7 @@ operad 需要一个地方保存一个人的配置：安装了哪些插件、stor
 
 | Key | Type | Default | Allowed values | When it takes effect | Wrong value |
 |---|---|---|---|---|---|
-| `plugins` | object，或模块名数组 | `chat`、`bot` 和 `memory`，再加上 `radian`、`claude` 和 `pi` 中在 `PATH` 上找到的每一个的 harness（一个都找不到时为 `pi`，并安装 operad 自己的 pi）；`shell`、`dev` 和 `pool` 关闭 | 插件名对应模块名、路径或选项对象 | 每次命令启动时，以及运行中的 `serve` 在变更后重新加载时 | 被拒绝：`plugins: must be an object of plugin options or an array of module names` |
+| `plugins` | object，或模块名数组 | 每个随附的插件；`claude` 只在 `PATH` 上找到它时才有 | 插件名对应模块名、路径或选项对象 | 每次命令启动时，以及运行中的 `serve` 在变更后重新加载时 | 被拒绝：`plugins: must be an object of plugin options or an array of module names` |
 | `store` | object | 位于 `<home>/store/log.sqlite` 的 sqlite | 下面的键 | 每次命令启动时 | 被拒绝：`store: must be an object` |
 | `http` | object | 开启，端口 `8765`，`127.0.0.1` | [HTTP 页](http.md#the-http-section)中的键 | `operad serve` 启动时；新配置加载时重新加载 | 被拒绝：`http: must be an object`，或该字段自己的信息 |
 | `notify` | object | command 为 `null`，`on` 为 `["waiting"]` | [notifications](notifications.md) 中的键 | `operad serve` 启动时；新配置加载时重新加载 | 被拒绝：`notify: must be an object`，或该字段自己的信息 |
@@ -140,13 +131,15 @@ operad 需要一个地方保存一个人的配置：安装了哪些插件、stor
 |---|---|---|---|---|---|
 | `plugins` | object 或数组 | 没有 `plugins` 部分的文件中为 `[]` | 插件名对应模块或选项对象；数组条目是模块名 | 加载插件时 | 被拒绝：`plugins: must be an object of plugin options or an array of module names` |
 | `plugins.<name>` | string 或 object | 无 | 非空的模块名或路径，或带有下列键的对象 | 加载插件时 | 被拒绝：`plugins.<name>: must be a module name or an object of options` |
-| `plugins.<name>.module` | string | 键 `<name>` 本身 | 模块名、相对于 home 的路径，或 `file:` URL；随附的包是 `@operad-io/<name>`，`claude`、`pi` 和 `radian` 则是 `@operad-io/harness-<name>` | 加载插件时 | 被拒绝：`plugins.<name>.module: must be a non-empty string` |
+| `plugins.<name>.module` | string | 键 `<name>` 本身 | 模块名、相对于 home 的路径，或 `file:` URL；随附的包是 `@operad-io/<name>`，`claude`、`codex` 和 `pi` 则是 `@operad-io/harness-<name>` | 加载插件时 | 被拒绝：`plugins.<name>.module: must be a non-empty string` |
 | `plugins.<name>.enabled` | boolean | `true` | `true` 或 `false` | 加载插件时；被禁用插件已存储的对象会保留 | 被拒绝：`plugins.<name>.enabled: must be a boolean` |
 | `plugins.<name>.settings` | object | `{}` | 该插件自己的设置 schema 接受的部分；见下文 | 加载插件时 | 该插件被拒绝，并给出一行指明字段的 `plugin "<name>": ...`；需要它的插件也会被拒绝 |
 
 如果某个插件条目的模块导入失败、设置无效，或它声明的名称与它的键不匹配，它就不会加载。文件的其余部分仍会加载，`serve` 和 `operad plugin check` 会打印说明原因的那一行。`operad plugin list`、`operad plugin enable`、`operad plugin disable` 和 `operad plugin check` 见 [CLI 页](cli.md)。
 
-`operad init` 启用 `chat`、`bot` 和 `memory`，并在创建 home 时，对 `radian`、`claude` 和 `pi` 中命令在 `PATH` 上的那些予以启用。启用了 `claude` 的新 home 还会在 `~/.operad/plugins` 中得到 `@operad-io/harness-claude` 及其 Agent SDK。`shell`、`dev` 和 `pool` 随附，但在新 home 中是关闭的；仓库的工作需要这三个，`operad plugin enable dev` 会连同 `pool` 和 `shell` 一起打开。`codex` 和 `telegram` 随附但未启用；用 `operad plugin enable <name>` 启用。
+`operad init` 在新 home 中打开每个随附的插件，只有一个例外：`claude` 只在创建 home 时它的命令在 `PATH` 上才打开；这时 home 还会在 `~/.operad/plugins` 中得到 `@operad-io/harness-claude` 及其 Agent SDK。之后可以用 `operad plugin enable claude` 启用它。开启了但没有设置好的插件不会出声：找不到 agent 的 harness 不会作为 agent 提供，没有 token 的 `telegram` 什么也不启动，`terminal` 在它的包安装之前什么也不运行。之前创建的 home 保留它已有的插件。`serve` 的客户端也会列出文件中没有写的随附插件，显示为关闭，并可以打开其中一个；见[插件](http.md#plugins)。
+
+在工作区检出之外，[`terminal`](terminal.md) 需要 home 中有 `@operad-io/terminal` 和它的两个包。`operad init` 不等它们：`operad serve` 在开始服务后安装它们并重新加载。`operad plugin enable terminal` 会立即安装它们。
 
 ### `store` {#store}
 
@@ -193,7 +186,7 @@ step 自己的 `askGraceSecs` 参数，或该调用自己的 grace，可以更�
 | `bot.bots.<name>` | object | `{}` | 下面的键 | 下一次回复 | 被拒绝：`bot "<name>": ...` 或 schema 的字段信息 |
 | `bot.bots.<name>.cwd` | string | `~/.operad/bot/<name>`，所以 `default` 为 `~/.operad/bot/default` | `~/.operad/bot` 内的目录，或完全在 operad home 之外的目录 | 下一次回复和下一次 chat 启动 | 被拒绝：`bot "<name>": the working directory <path> is inside the operad home but outside <bot dir>` 或 `... is the operad home or holds it` |
 | `bot.bots.<name>.harness` | string | chat 提供的第一个已加载的 agent | 已加载的 agent 插件名，例如 `claude` 或 `pi` | 新 chat 启动时 | chat 启动时，不是 agent 的名称会被拒绝 |
-| `bot.bots.<name>.useOwnSettings` | boolean | `false` | `true` 让 bot 的 `claude` 或 `pi` 读取你自己对该 agent 的配置；`codex` 和 `radian` 无论它开还是关都读取它们自己的配置。bot 的 access profile 该拒绝的仍然拒绝；见 [Chats and bots](chats-and-bots.md#using-your-own-agent-settings) | 下一次回复 | 被 schema 拒绝 |
+| `bot.bots.<name>.useOwnSettings` | boolean | `false` | `true` 让 bot 的 `claude` 或 `pi` 读取你自己对该 agent 的配置；`codex` 无论它开还是关都读取它自己的配置。bot 的 access profile 该拒绝的仍然拒绝；见 [Chats and bots](chats-and-bots.md#using-your-own-agent-settings) | 下一次回复 | 被 schema 拒绝 |
 | `bot.bots.<name>.skills` | 字符串数组 | `[]` | 包含 `SKILL.md` 的目录，直接子目录各自包含一个这种文件的目录，或 `.agents` 目录（它的 `skills` 目录按前一种方式读取）；相对路径位于工作目录之下 | 下一次回复 | 被拒绝：`skill "<path>": there is no SKILL.md in <path>` |
 | `bot.bots.<name>.model` | string | agent 的默认值 | chat 的 agent 所列出的 model | 新 chat 启动时 | agent 没有列出它时，在 chat 启动时被拒绝 |
 | `bot.bots.<name>.effort` | string | agent 的默认值 | chat 的 agent 所列出的 effort | 新 chat 启动时 | agent 没有列出它时，在 chat 启动时被拒绝 |
@@ -314,20 +307,6 @@ Telegram 插件是可选的；它的 `users`、`bot` 和 `pending` 设置以及�
 | `pi.concurrency.<name>` | integer | 该 model 没有限制 | `1` 或更大 | 随该 model 的下一个 agent step | 被 schema 拒绝 |
 
 `authPath` 和 `modelsPath` 由 pi 读取；`~` 是用户的 home。对 `concurrency` 的更改会应用到下一个启动的 step；已经在运行的 step 保留它们的名额。
-
-### `radian` {#radian}
-
-`radian` 插件运行 radian。它的 step 是 `radian/agent`。
-
-| Key | Type | Default | Allowed values | When it takes effect | Wrong value |
-|---|---|---|---|---|---|
-| `radian.command` | string | `"radian"` | radian 可执行文件：`PATH` 中的名称或路径 | agent step 启动时 | 被 schema 拒绝；找不到的命令会使该 step 失败 |
-| `radian.wallTimeSecs` | number | `300` | 正数秒 | agent step 启动时 | 被 schema 拒绝 |
-| `radian.stallSecs` | number | `600` | 正数秒 | agent step 启动时 | 被 schema 拒绝 |
-| `radian.concurrency` | object | `{}` | model 名对应 `1` 或更大的数量 | 随下一个启动的 agent step，该 model 最多不超过此数量 | 被 schema 拒绝；会指明该数量的键 |
-| `radian.concurrency.<name>` | integer | 该 model 没有限制 | `1` 或更大 | 随该 model 的下一个 agent step | 被 schema 拒绝 |
-
-Radian 没有 `model` 设置；一个 step 受其自身参数中的 `--provider` 和 `--model` 限制。没有 `--model` 的 step 不受 `concurrency` 限制。
 
 ## `triggers.json` {#triggersjson}
 

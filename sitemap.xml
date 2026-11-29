@@ -214,6 +214,14 @@
     <loc>https://operad.io/docs/terminal/</loc>
     <lastmod>2026-11-29</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://operad.io/docs/terminal/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://operad.io/zh/docs/terminal/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://operad.io/docs/terminal/"/>
+  </url>
+  <url>
+    <loc>https://operad.io/zh/docs/terminal/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://operad.io/docs/terminal/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://operad.io/zh/docs/terminal/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://operad.io/docs/terminal/"/>
   </url>
   <url>

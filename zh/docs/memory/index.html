@@ -78,6 +78,7 @@
         <li><a href="../tailscale/">Tailscale</a></li>
         <li><a href="../mcp/">MCP server</a></li>
         <li><a href="../chats-and-bots/">chat 和 bot</a></li>
+        <li><a href="../terminal/">终端</a></li>
         <li><a href="../memory/" aria-current="page">memory 和 wiki</a></li>
         <li><a href="../telegram/">Telegram</a></li>
         <li><a href="../notifications/">通知</a></li>
@@ -150,7 +151,7 @@ untrusted: true
 <div class="table-wrap"><table><thead><tr><th>Key</th><th>Type</th><th>Default</th><th>Allowed values</th><th>When it takes effect</th><th>Wrong value</th></tr></thead><tbody><tr><td><code>id</code></td><td>string</td><td>无，必填</td><td>小写字母、数字、<code>-</code> 和 <code>_</code>，最多 64 个；文件名为 <code>&lt;id&gt;.json</code></td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr><tr><td><code>kind</code></td><td>string</td><td>无，必填</td><td><code>miss</code> 或 <code>correction</code></td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr><tr><td><code>context</code></td><td>list</td><td>无</td><td>更早的消息，最旧的在前</td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr><tr><td><code>context.role</code></td><td>string</td><td>无，消息中必填</td><td><code>user</code> 或 <code>assistant</code></td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr><tr><td><code>context.text</code></td><td>string</td><td>无，消息中必填</td><td>任何文本</td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr><tr><td><code>question</code></td><td>string</td><td>无，必填</td><td>非空文本</td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr><tr><td><code>answer</code></td><td>object</td><td>无，必填</td><td><code>include</code>，以及可选的 <code>avoid</code></td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr><tr><td><code>answer.include</code></td><td>list</td><td>无，必填</td><td>正确答案应当说出的一个或多个短语</td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr><tr><td><code>answer.avoid</code></td><td>list</td><td>无</td><td>错误答案中的短语；说出其中任何一个的答案不通过</td><td>下一次 <code>memory score</code> 时</td><td>拒绝，并指出文件名</td></tr></tbody></table></div>
     <p class="src"><a href="https://github.com/operad-io/operad/blob/main/docs/user/memory.md">查看英文原文</a></p>
     <nav class="pn" aria-label="上一页和下一页">
-      <a class="prev" href="../chats-and-bots/"><small>上一页</small>chat 和 bot</a>
+      <a class="prev" href="../terminal/"><small>上一页</small>终端</a>
       <a class="next" href="../telegram/"><small>下一页</small>Telegram</a>
     </nav>
   </main>

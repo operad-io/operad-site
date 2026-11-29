@@ -25,11 +25,11 @@ description: 终端客户端：主题、实时更新、状态与退出。
 它按下面的方式找到或启动服务器：
 
 - 给出 `--url` 和 `--token` 时，它们优先于 home。给出 `--url` 时，从不启动任何东西。
-- 没有 `--url` 时，URL 是 `http://<address>:<port>`，其中 address 取自 `config.json` 中 `http.listen` 的第一项，port 取自 `http.port`；没有 `http` 部分时是 `http://127.0.0.1:8765`。
-- 它向该地址请求 `/v1/types`。如果有 `serve` 响应，就继续。
+- 没有 `--url` 时，URL 是 `http://<address>:<port>`，其中 address 取自 `config.json` 中 `http.listen` 的某一项，port 取自 `http.port`；没有 `http` 部分时是 `http://127.0.0.1:8765`。本机当前没有的条目会被跳过，因为 `serve` 也跳过它；一个都不剩时，它不启动任何东西，列出这些地址，并要求另一个 `http.listen` 或 `--url`。
+- 它按顺序向其余每个地址请求 `/v1/types`，用第一个有 `serve` 响应的地址，这样一个在 `serve` 启动之后才回来的地址不会把它挡住。带 `--no-start` 时，它一个也不请求，直接用本机拥有的第一个地址。
 - 如果没有任何东西响应，且没有 `serve` 持有此 home，它会为这个 `OPERAD_HOME` 启动 `operad serve`，打印 `starting operad serve (log: <path>)`，最多等待 15 秒（探测时间也计入）让它响应，然后打开界面。这个 `serve` 使用与你所输入命令相同的运行时和 `operad` 入口，以 `$OPERAD_HOME` 作为工作目录，把输出追加到 `$OPERAD_HOME/serve.log`，并且在你退出 TUI 之后继续运行，因为 hub 要继续运行 flow。用 `operad serve stop` 停止它（见 "Stopping serve"），或者在你自己运行 `operad serve` 的终端里按 Ctrl-C。如果它立即退出或始终不响应，`operad tui` 会以一条点明 `serve.log` 的错误失败，并显示它的最后几行；`serve.log` 可能包含插件的输出，所以粘贴之前请先阅读这些行。如果是另一个 `operad tui` 先启动了这个 `serve`，那么本次会在同样的 15 秒内等待该 `serve` 响应。
 - 如果已有 `serve` 持有此 home，但该地址没有任何东西响应（`http.enabled` 为 false，或 `http.port`/`http.listen` 不同），它不启动任何东西并说明这一点，同时点明 `http.enabled` 和 `http.port`。
-- 如果该地址有东西响应，但它不是 operad，它会失败并点明端口。
+- 如果没有地址以 operad 的身份响应，而某个地址上有别的东西响应，它会失败并点明那个地址和端口。
 - `http.port` 为 0 或 `http.listen` 为空时，它不启动任何东西，并提示设置 `http.port`（或 `http.listen`）或传入 `--url`。
 - `http` 中为 `"enabled": false` 时，它不启动任何东西，并点明 `http.enabled`。
 - `--no-start` 关闭启动：界面照常打开，并在页脚显示失败信息。
@@ -39,12 +39,12 @@ description: 终端客户端：主题、实时更新、状态与退出。
 
 | 输入 | 类型 | 默认值 | 允许的值 |
 |---|---|---|---|
-| `--url` | 字符串 | `http://<first http.listen address>:<http.port>`，没有 `http` 部分时即 `http://127.0.0.1:8765` | 不带凭据、query 或 fragment 的 `http` 或 `https` URL。 |
+| `--url` | 字符串 | `http://<address>:<http.port>`，address 是本机拥有、且有 `serve` 响应的第一个 `http.listen` 地址；没有 `http` 部分时即 `http://127.0.0.1:8765` | 不带凭据、query 或 fragment 的 `http` 或 `https` URL。 |
 | `--no-start` | flag | 关闭 | 即使没有任何东西响应，也从不启动 `operad serve`。 |
 | `--theme` | 字符串 | `$OPERAD_HOME/tui.json` 中的 `theme`，否则为 `auto` | `auto`、`light`、`dark`、`terminal`、一个 family 或内置主题（见 Themes），或你自己的主题文件的名称。本次会话中优先于 `tui.json`。 |
 | `--token` | 字符串 | `$OPERAD_HOME/secrets/http.json` 中的 token | 正在运行的 `serve` 的 bearer token。 |
 | `OPERAD_HOME` | 环境变量 | `~/.operad` | 存放 `config.json`、`secrets/http.json`、`serve.lock` 以及被启动的 `serve` 所写的 `serve.log` 的目录。 |
-| `http.listen` | `config.json` 中的字符串数组 | `["127.0.0.1"]` | `serve` 可以监听的 IP 字面量；第一个是 TUI 的默认地址。 |
+| `http.listen` | `config.json` 中的字符串数组 | `["127.0.0.1"]` | `serve` 可以监听的 IP 字面量；TUI 的默认地址是本机拥有、且有 `serve` 响应的第一个。 |
 | `http.port` | `config.json` 中的整数 | `8765` | `0` 到 `65535`；TUI 需要 `serve` 实际使用的端口，所以 `0` 需要配合 `--url`。 |
 
 ## tui.json 文件 {#the-tuijson-file}
@@ -162,7 +162,7 @@ TUI 监视 `tui.json` 和主题目录，其中任何一个变化时都会重绘�
 | `g` | 键 | 无 | 第一行；在不足 100 列且打开了对象时，是 section 的顶部。 |
 | `G` | 键 | 无 | 最后一行；在不足 100 列且打开了对象时，是 section 的末尾（它会恢复跟随实时的 section）。 |
 | `r` | 键 | 无 | 重新获取每个列表，以及打开的对象和它的实时 section。当打开的 section 加载失败时，也会重新请求该 section。 |
-| `a` | 键 | 无 | 运行打开的对象的主 action，即该对象当前提供的第一个 action（页脚会连同它的键一起写出它的名称）。绑定到某个 action 的键（见下）优先于 `a`。在 Pending 上，当所选项的选项不是其对象上的 action 时，`a` 会打开这些选项并回答问题。没有 action 时，页脚会用一行说明这一点。 |
+| `a` | 键 | 无 | 运行打开的对象的主 action，即该对象当前提供的第一个 action（页脚会连同它的键一起写出它的名称）。绑定到某个 action 的键（见下）优先于 `a`。在 Pending 上，当所选项的选项不是其对象上的 action 时，`a` 会打开这些选项并回答问题；问题的文字按框的宽度换行。问题中带有的、要你运行的命令会完整显示在它下方：框会加宽，最宽到终端的宽度，好让命令保持在一行；仍然太窄时命令会换行，框中会说明 `operad pending` 会把它打印在一行上。这种问题在 Pending 中的行以 `a shows the command` 开头，`a` 显示不了时以 `operad pending shows the command` 开头。没有 action 时，页脚会用一行说明这一点。 |
 | 已绑定的键 | 键 | `GET /v1/keys` | 在打开的对象上运行那个 action。`keys.json` 中的用户绑定优先于同一个键上的插件默认值。保留键不能被绑定：`enter`、`return`、`escape`、`esc`、`tab`、方向键（`up`、`down`、`left`、`right`）、`pageup`、`pagedown`、`home`、`end`、`space`、`[`、`]`、`:`、`?`、`/`、`b`、`f`、`g`、`j`、`k`、`n`、`p`、`q`、`r`、`t`（字母大小写均可）和 `1`–`9`，以及 Ctrl-C 和任何 Ctrl 或 Meta 组合键。保留键上的插件默认值或 `keys.json` 条目会被丢弃；启动时页脚会用一行写出每个被丢弃的键及其 action 和来源。该 action 仍可通过 `:` palette 使用，不显示键。如果对象当前不提供该 action，页脚会用一行说明它不可用。 |
 | `:` | 键 | 无 | 打开 palette：输入即可对打开的对象所提供的 `plugin:action` 名称做模糊匹配，每个都带有它的键以及“需要 note”或“要求确认”，也包括 TUI 自己的命令和设置。对象归在设置之下的插件会在这里列出它们，每个类型一个以类型命名的分组；`enter` 打开该对象的页面。`↑` / `↓`（或 Ctrl-P / Ctrl-N）移动，`enter` 运行，`escape` 关闭。没有打开对象时，它只列出 "no object is selected"。 |
 | `/` | 键 | 无 | 在 chat 的页面上，打开它的输入框并列出该 chat 的命令。输入框打开时，以 `/` 开头的一行会列出这些命令：键入即可过滤，`↑` / `↓` 移动，`enter` 把命令填入该行，`escape` 关闭列表。没有指名任何命令的一行会按原样发送。在其他地方 `/` 不做任何事。 |
