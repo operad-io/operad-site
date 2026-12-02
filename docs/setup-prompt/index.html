@@ -94,16 +94,29 @@
 <h1 id="setup-dev">Setup Dev</h1>
 <p>Setup Dev (配置开发流程) turns operad's dev on for one repository. A new home has <code>dev</code>, <code>shell</code> and <code>pool</code> on (a home made earlier may not); Setup Dev has your bot read the repository's CI and scripts and propose the settings, and what to turn on. Nothing changes until you approve it.</p>
 <p>Start it in any of these ways:</p>
-<ul><li>Say it in a bot chat: &quot;set up dev for ~/code/myrepo&quot;. The bot's agent knows how to propose it.</li><li>Type <code>/setup dev ~/code/myrepo</code> in a bot chat. Every plugin that ships a setup guide has its own Setup &lt;name&gt; this way: <code>dev</code>, and the harnesses <code>claude</code>, <code>codex</code> and <code>pi</code> (such as <code>/setup codex</code> for an agent that is not set up), and <code>terminal</code> while its package is not installed.</li><li>Run the bot's Setup Dev action from the new-object entry, giving the repository's directory, which opens a bot chat whose first message shows only its title, <code>Setup Dev (&lt;folder&gt;)</code>; the agent receives the prepared prompt below with it. On the command line: <code>operad bot:setup-dev &lt;bot&gt; --path &lt;repository directory&gt;</code>.</li></ul>
+<ul><li>Run <code>operad</code> in the repository's folder and say &quot;set up dev for this folder&quot; (给这个文件夹配置开发流程) to the default bot. The terminal client tells that bot where you started it.</li><li>Say it in a bot chat: &quot;set up dev for ~/code/myrepo&quot;. The bot's agent knows how to propose it. In the app, in another bot's chat, and when you ran <code>operad</code> in your home directory or in the operad home, name the folder this way.</li><li>Type <code>/setup dev ~/code/myrepo</code> in a bot chat. Every plugin that ships a setup guide has its own Setup &lt;name&gt; this way: <code>dev</code>, and the harnesses <code>claude</code>, <code>codex</code> and <code>pi</code> (such as <code>/setup codex</code> for an agent that is not set up), and <code>terminal</code> while its package is not installed.</li><li>Run the bot's Setup Dev action from the new-object entry, giving the repository's directory, which opens a bot chat whose first message shows only its title, <code>Setup Dev (&lt;folder&gt;)</code>; the agent receives the prepared prompt below with it. On the command line: <code>operad bot:setup-dev &lt;bot&gt; --path &lt;repository directory&gt;</code>.</li></ul>
 <p>The bot reads the repository and runs its checks under the chat's access level, so it asks as any chat does (see <a href="../../docs/access/">access</a>); Setup Dev gives it no extra permission. It does not write <code>.operad/dev.json</code> itself. It proposes, and you see one pending item for the repository. <code>Review</code> shows the plugins that would be turned on (<code>dev</code>, <code>shell</code> and <code>pool</code>, those that are off), the <code>.operad/dev.json</code> that would be written and, when there is one, the file it replaces. <code>approve</code> turns the plugins on, writes the file and registers the repository, so <code>operad dev repo list</code> shows it a moment later, after <code>serve</code> reloads. <code>reject</code> changes nothing.</p>
-<p>Before it writes the file the bot asks which way you want to work, in your language and in plain words: the agent makes a new branch in your folder and works there one thing at a time (best not to edit the folder meanwhile), or each piece of work gets its own separate folder, so several can go at once and your folder stays untouched. If you are unsure it chooses the first. Your answer becomes <code>workIn</code> in the proposed file (see <a href="../../docs/dev/#where-a-task-works">dev</a>).</p>
-<p>The folder does not need git: with no git, or on a machine without the git program, it is set up as it is, works in place and is not asked about git; git is needed only when a task is created. It may be a git repository with no remote: merges then stay in the local main branch. A folder inside another git repository is refused, and the answer names the repository's folder to use instead. Every key the bot may write is described in <a href="../../docs/dev/">dev</a>. Read what it proposes before you approve it: the checks in <code>gate.commands</code> judge whether a change is good enough to reach review, so they should be the ones you trust. Commit <code>.operad/dev.json</code> afterwards; operad reads it from the main clone.</p>
+<p>The bot does not ask which way you want to work. When a git folder already has a <code>.operad/dev.json</code>, the proposal keeps how it works now, whatever the bot wrote: the file's <code>workIn</code>, or a separate folder for each piece of work (<code>worktree</code>) when the file sets none. A folder with no <code>dev.json</code> gets <code>branch</code>: the agent makes a new branch in your folder and works there one thing at a time (best not to edit the folder meanwhile). To have the other way before you approve, choose &quot;Change something&quot; and say so; the bot proposes again with it, and <code>Review</code> shows the file before and after. Working in your folder runs one thing at a time, so a proposal for it whose workers of a pool add up to more than 1 is refused; the bot asks which one to keep. The bot's result says in one sentence which way is in use and how to switch: when no task is running or holding the folder (and, to go back to your folder, no task's folder is left), ask the bot to change <code>workIn</code> in the repository's <code>.operad/dev.json</code> (see <a href="../../docs/dev/#where-a-task-works">dev</a>). A folder without git can only work in place.</p>
+<p>The folder does not need git: with no git, or on a machine without the git program, it is set up as it is, works in place and is not asked about git; git is needed only when a task is created. It may be a git repository with no remote: merges then stay in the local main branch. A folder inside another git repository is refused, and the answer names the repository's folder to use instead. Every key the bot may write is described in <a href="../../docs/dev/">dev</a>. Read what it proposes before you approve it: the checks in <code>gate.commands</code> judge whether a change is good enough to reach review, so they should be the ones you trust. Commit <code>.operad/dev.json</code> afterwards; operad reads it from the main clone. Every guide asks its questions as choices in the chat and never tells you to run an <code>operad</code> command.</p>
 <p>This is the prompt the bot is given, with the bot and the directory filled in:</p>
 <pre data-ui><code class="lang-text">Set up operad's dev for the repository at &lt;repository directory&gt;. dev is operad's way of running coding
 agents through verified flows (plan, work, verify, review, merge). Your job is to write a
 correct `.operad/dev.json` for this repo and propose it. Do not change source code, do not
 write the file yourself, do not commit, push or start anything. Reply in the language I write
 to you in.
+
+How to talk to me:
+
+- Ask every question that has choices with your question form (`AskUserQuestion` in claude,
+  `request_user_input` in codex, `operad_ask` in pi), never as a list in your reply for me to
+  type an answer to. Only when you have no such tool, ask one short question that names the
+  choices.
+- When something is mine to do outside this chat, say exactly what to do, then ask with the
+  form, with the choices &quot;Done&quot; and &quot;I need help&quot;. On &quot;Done&quot;, check again.
+- Never tell me to run an `operad` command.
+- Start by saying how many steps are left for me: two (approve the proposal, commit the
+  file), or only approving it when &lt;repository directory&gt; is not a git repository.
+  After each one, check it and say how many are left.
 
 Reference, if you need a key's details: https://operad.io/docs/dev/ (the full key table)
 and https://operad.io/llms.txt.
@@ -126,49 +139,68 @@ and https://operad.io/llms.txt.
    are not there. Put the install step in `prepare` (for example
    `bun install --frozen-lockfile` or `npm ci`), only if the repo needs one.
 
-4. Ask me which way to work, before you write the file. Skip this question when &lt;repository directory&gt; is
-   not a git repository: choose the first way without asking. Say it in my language and in plain
-   words, about what changes for me; do not use the words clone, worktree or concurrency, and
-   do not ask me to know them. Offer two ways:
-   - In my folder: the agent makes a new branch in this folder and works there, one thing at
-     a time. It is best for me not to edit the folder while it works.
-   - Separately: each piece of work gets its own separate folder, so several can go at once
-     and my own folder stays untouched.
-   If I am not sure, or do not answer, choose the first (a new branch in my folder).
-
-5. Write the `.operad/dev.json` text. Use only keys that matter; keep it small. Use the
+4. Write the `.operad/dev.json` text. Use only keys that matter; keep it small. Use the
    `workers` form, never the old `worker` form:
 
    {
      &quot;name&quot;: &quot;&lt;repo name&gt;&quot;,
      &quot;remote&quot;: &quot;&lt;remote, left out when the repository has none&gt;&quot;,
      &quot;mainBranch&quot;: &quot;&lt;main branch&gt;&quot;,
-     &quot;workIn&quot;: &quot;&lt;branch or worktree, from my answer&gt;&quot;,
+     &quot;workIn&quot;: &quot;branch&quot;,
      &quot;workers&quot;: { &quot;&lt;agent&gt;&quot;: { &quot;use&quot;: &quot;&lt;agent&gt;/agent&quot;, &quot;args&quot;: [] } },
      &quot;prepare&quot;: [ ... ],
      &quot;gate&quot;: { &quot;commands&quot;: [ ... ], &quot;commandTimeoutSecs&quot;: 1800 },
-     &quot;reviewer&quot;: { &quot;use&quot;: &quot;&lt;agent&gt;/agent&quot;, &quot;args&quot;: [] },
-     &quot;autoDefault&quot;: &quot;off&quot;
+     &quot;reviewer&quot;: { &quot;use&quot;: &quot;&lt;agent&gt;/agent&quot;, &quot;args&quot;: [] }
    }
 
    - Workers and reviewer: use agents that are actually installed. If two or more are
      installed, use a different one for the reviewer than for the worker. `use` is
      `&lt;plugin&gt;/&lt;step&gt;`, such as `claude/agent`, `pi/agent`, `codex/agent`.
-   - `workIn` is `&quot;branch&quot;` for the first way and `&quot;worktree&quot;` for the second. Never write
-     those two words to me; they belong only in the file. With `&quot;branch&quot;`, leave out
-     `concurrency` (it is one at a time).
-   - Leave `autoDefault` at &quot;off&quot;: nothing merges without me.
+   - `workIn`: when &lt;repository directory&gt; is a git repository that has a `.operad/dev.json`, keep how it
+     works now: the file's value, or `&quot;worktree&quot;` when the file sets none, and the file's
+     `concurrency`. Only when there is no such file, it is `&quot;branch&quot;`: the agent makes a new
+     branch in my folder and works there, one thing at a time. Do not ask me which way to
+     work. With `&quot;branch&quot;`, leave out `concurrency`.
+   - Leave `autoDefault` out: a task starts once I confirm it, and nothing merges without me.
    - Do not invent model names or flags. Leave `args` empty unless I give you some.
 
-6. Propose it. Call the operad `command` tool with plugin `bot`, verb `setup-dev`,
+5. Propose it. Call the operad `command` tool with plugin `bot`, verb `setup-dev`,
    arguments `default` and `&lt;repository directory&gt;`, and the `.operad/dev.json` text as its input. It makes
-   a pending item; nothing is turned on or written until I approve it in Pending. If it
-   refuses, fix what it names and call it again.
+   a pending item that shows in this chat and in Pending; nothing is turned on or written
+   until I approve it. If it refuses, fix what it names and call it again.
+   Only when I asked in this chat to work the other way, add the arguments `--work-in` and
+   `branch` or `worktree` after `&lt;repository directory&gt;`, on this and every later proposal; without them a
+   folder that has a `.operad/dev.json` keeps how it works now. With `branch`, the workers of
+   each pool must add up to 1: when they add up to more, ask me which one to keep, and leave
+   it with no `count` above 1.
 
-7. Report. Show me the `.operad/dev.json` you proposed, say in one line why you chose each
-   check command, worker and reviewer, and say which way of working I chose and what it means for me in a sentence, and list anything you were unsure about. Tell me
-   to commit `.operad/dev.json` after I approve it (operad reads it from the main clone).</code></pre>
-<p>When you are ready, the next steps are <code>operad serve</code>, then <code>operad dev plan add --slug &lt;slug&gt; --title &quot;&lt;title&gt;&quot; &lt; request.md</code>.</p>
+6. Report. Show me the `.operad/dev.json` you proposed, say in one line why you chose each
+   check command, worker and reviewer, and list anything you were unsure about. Say in one
+   sentence, in plain words, which way of working is in use and how to switch later. With
+   `&quot;branch&quot;`: work happens on a new branch in my folder, one thing at a time (best not to
+   edit the folder meanwhile), and when no task is running or holding the folder I can ask you
+   to change `workIn` in `.operad/dev.json` so that each piece of work gets its own separate
+   folder. With the other value: each piece of work gets its own separate folder, and when no
+   task is running and no task's folder is left I can ask you to change `workIn` in
+   `.operad/dev.json` so that work happens in my folder, one thing at a time. Do not use the
+   words clone, worktree or concurrency. When &lt;repository directory&gt; is not a git repository, say only which
+   way it works.
+
+7. Ask me with the form to approve it, with the choices &quot;Done&quot; (I approved it), &quot;Change
+   something&quot; and &quot;I rejected it&quot;. On &quot;Change something&quot;, ask what, then propose again. On &quot;I
+   rejected it&quot;, stop. On &quot;Done&quot;, check: call the operad `command` tool with plugin `bot`, verb
+   `setup` and the arguments `default`, `dev` and `&lt;repository directory&gt;`, and with plugin `dev`, verb `repo`
+   and the argument `list`. It is registered when the list names &lt;repository directory&gt;; that can take a
+   moment. If it is not there, say what you found, point me to Pending, and ask again.
+
+8. When &lt;repository directory&gt; is a git repository, ask me to commit `.operad/dev.json` (operad reads it
+   from the main clone): in a terminal in &lt;repository directory&gt;, `git add .operad/dev.json`, then
+   `git commit -m &quot;Set up dev for operad&quot; .operad/dev.json`, or the same in the git app I
+   use. Ask with &quot;Done&quot; and &quot;I need help&quot;. On &quot;Done&quot;, check that
+   `git ls-files --error-unmatch .operad/dev.json &gt;/dev/null &amp;&amp; git diff --quiet HEAD -- .operad/dev.json`
+   exits 0: the file is tracked, and neither staged nor changed after the commit. It fails for
+   an ignored file, a file only added, or a tracked file with uncommitted changes.</code></pre>
+<p>When you are ready, go back to the chat and say what you want done, such as &quot;add a greeting to &lt;repository&gt;&quot;. You do not need to type <code>operad serve</code> or a dev command.</p>
     <p class="src"><a href="https://github.com/operad-io/operad/blob/main/docs/user/setup-prompt.md">View this page's source</a></p>
     <nav class="pn" aria-label="Previous and next">
       <a class="prev" href="../quickstart/"><small>Previous</small>Quickstart</a>
