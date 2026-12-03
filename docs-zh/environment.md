@@ -56,6 +56,7 @@ description: 所有 OPERAD_ 环境变量，以及 operad 读取的其他变量�
 | `OPERAD_PTY` | string | 总是设置 | 一个随机 id | 在[终端](terminal.md)的进程的环境中，这样一条已结束的命令留下还在运行的东西可以被找到并停止。去掉它的子进程不会被这样找到。 |
 | `OPERAD_OPTIONAL_PLUGINS` | JSON 对象 | `operad` 打开 home 时设置 | 插件名，各自带它的模块 | 在 `operad` 启动的东西的环境中：随附的可选插件，这样 agent 调用的工具可以读取 `config.json` 没有写的插件的设置指南。 |
 | `OPERAD_STAND_IN_PLUGINS` | JSON 对象 | `operad` 打开 home 时设置 | 包名，各自带一个插件模块的路径 | 在 `operad` 启动的东西的环境中：还没有安装的随附包由什么代为加载，例如 `operad serve` 安装它之前的 `terminal`。 |
+| `OPERAD_PLUGIN_NEEDS` | JSON 对象 | `operad` 打开 home 时设置 | 插件名，各自带它需要的插件的名称 | 在 `operad` 启动的东西的环境中：开启一个插件时还会一并开启哪些插件，这样 bot 的 proposal 会写出这些插件。 |
 | `OPERAD_SERVE_SUPERVISED` | flag | 未设置 | `1` | 由因代码变更而重启 `serve` 的进程设置；在子进程看到自己的环境之前被移除。不要自己设置。 |
 | `OPERAD_SERVE_REPLACES` | flag | 未设置 | `1` | 设置在由卡住的 serve 启动来取代它的那个 `serve` 上；在子进程看到自己的环境之前被移除。不要自己设置。 |
 
@@ -66,7 +67,7 @@ description: 所有 OPERAD_ 环境变量，以及 operad 读取的其他变量�
 | `EDITOR` | command | 未设置 | 编辑器命令行 | `operad dev task edit`，当 stdin 是终端或没有带来 brief 时：编辑器打开当前的 brief。它通过 `/bin/sh -c '<editor> "$1"'` 运行。非零退出会使命令失败，并给出 `"<editor>" exited with code <n>`。 |
 | `VISUAL` | command | 未设置 | 编辑器命令行 | 仅在 `EDITOR` 未设置时使用。`EDITOR` 设为空值或空白值时不会回退到 `VISUAL`；命令会报告没有设置编辑器。 |
 | `HOME` | path | 该账户的 home | 目录路径 | 默认的 home（`~/.operad`）以及 `~` 展开。 |
-| `PATH` | 目录列表 | 该账户的 `PATH` | 用 `:` 分隔的目录 | 查找 `pi`、`claude`、`codex`、git 以及命令启动的其他程序。不带 `/` 的命令名必须在 `PATH` 中。 |
+| `PATH` | 目录列表 | 该账户的 `PATH` | 用 `:` 分隔的目录 | 查找 `pi`、`claude`、`codex`、git 以及命令启动的其他程序。不带 `/` 的命令名必须在 `PATH` 中。`PATH` 缺少 `~/.local/bin`、`~/.claude/local`、`/opt/homebrew/bin` 和 `/usr/local/bin` 时，`operad` 会把它们追加进去，供它自己和它启动的进程使用。 |
 | `BASH_ENV` | path | 未设置 | 文件路径 | pi worker 在启动之前把它从自己的环境中删除，因此 shell 启动文件不能改变工具调用。 |
 | `ENV` | path | 未设置 | 文件路径 | 出于同样的原因被 pi worker 删除。 |
 | `TMPDIR` | path | 系统临时目录 | 目录路径 | 传给 bot 的 MCP server，使该 server 能找到临时文件。 |

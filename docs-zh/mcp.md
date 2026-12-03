@@ -18,9 +18,9 @@ Claude Code 这类 lead agent 需要查看 operad 中的内容（对象、pendin
 
 1. 客户端根据 `.mcp.json` 中的条目启动 `operad mcp`（[设置](#setting-it-up)）。server 读取 `$OPERAD_HOME` 指定的 home，未设置时为 `~/.operad`，并在 stdio 上使用 JSON-RPC（[传输](#transport)）。
 2. 客户端发送 `initialize`，然后调用工具。只读工具（`types`、`list`、`show`、`section`、`pending`、`running`、`history`）返回与对应命令和 `/v1` 调用相同的数据（[工具](#tools)）。
-3. `command` 像 `operad <plugin> <verb>` 一样运行插件 verb，`input` 代替 stdin。`act` 通过与 `POST /v1/act` 相同的路径运行 action，并记录 actor `{ "via": "mcp", "id": "lead" }`。
+3. `command` 像 `operad <plugin> <verb>` 一样运行插件 verb，`input` 代替 stdin；插件没有向 agent 开放的调用，对 chat 的 agent 会被拒绝，对 lead 则需要[你的授权](#command)。`act` 通过与 `POST /v1/act` 相同的路径运行 action，并记录 actor `{ "via": "mcp", "id": "lead" }`。
 4. `act` 运行任何内容之前，server 会检查 `config.json` 中的 [`mcp.actions`](#lead-permissions)。未列出的 action 会被拒绝，消息说明由 owner 运行。要求确认的 action 还需要 `mcp.confirmActions`。`show` 把被拒绝的 action 列在 `ownerActions` 下，这样 lead 可以告诉你该运行什么。
-5. `answer` 回复一个正在等待的 run 的 pending 项。当每个选项同时也是该对象上的 action 时，回答通过该 action 运行，因此同样的允许列表和确认要求适用。
+5. `answer` 从不替你回答问题。只有当问题的每个选项同时也是该对象上的 action 时，它才运行那个 action，适用与 `act` 相同的允许列表和确认要求；其他每个问题都等你来回答。
 6. 格式错误的请求得到 JSON-RPC 错误；来自数据本身的拒绝则作为普通结果返回，带 `"isError": true`（[错误](#errors)）。
 
 使用 `operad mcp --claude-channel` 时，server 还会发送 `notifications/claude/channel`：
@@ -145,12 +145,12 @@ claude --dangerously-load-development-channels server:operad
 
 ## lead 权限 {#lead-permissions}
 
-server 只能运行 `mcp.actions` 列出的 action；其他所有 action 都属于 owner，`show` 会把它们列在 `ownerActions` 中。带有 `confirm: true` 的 action 还需要 `mcp.confirmActions` 列出它。这些设置在 `config.json` 中，并在 `operad mcp` 启动时读取：
+server 只能运行 `mcp.actions` 列出的 action，同一个列表也授权 [`command`](#command) 调用；其他所有 action 都属于 owner，`show` 会把它们列在 `ownerActions` 中。带有 `confirm: true` 的 action 还需要 `mcp.confirmActions` 列出它。这些设置在 `config.json` 中，并在 `operad mcp` 启动时读取：
 
 | 键 | 类型 | 默认值 | 允许的值 | 何时生效 |
 |---|---|---|---|---|
 | `mcp` | object | 见下面的各个键 | `channel`、`actions`、`confirmActions` | `operad mcp` 启动时。 |
-| `mcp.actions` | 字符串数组 | `[]`（`operad init` 会把 `["chat:close"]` 写入新文件） | `plugin:action` 名称 | `operad mcp` 启动时：lead 可以运行的 action。其他任何 action 都会被拒绝，消息中指出该 action 并说明由 owner 运行。 |
+| `mcp.actions` | 字符串数组 | `[]`（`operad init` 会把 `["chat:close"]` 写入新文件） | `plugin:action` 名称，以及供 `command` 使用的 `plugin:verb` 名称 | `operad mcp` 启动时：lead 可以运行的 action，以及 lead 可以进行修改性调用的 verb。其他任何 action 都会被拒绝，消息中指出该 action 并说明由 owner 运行。 |
 | `mcp.confirmActions` | 字符串数组 | `[]`（`operad init` 会把 `["chat:close"]` 写入新文件） | `plugin:action` 名称 | `operad mcp` 启动时：同时带有 `confirm: true` 的被允许 action。只在 `actions` 中且要求确认的 action 会被拒绝；只在此列表中的也会被拒绝。 |
 | `mcp.channel` | object | 见下面的两个键 | `notify`、`loopAfter` | `operad mcp --claude-channel` 启动时。 |
 | `mcp.channel.notify` | 字符串数组 | `["waiting", "ended", "loop"]` | `waiting`、`ended`、`loop`、`changes` | channel 启动时：什么情况会发送 block。`waiting` 是等待打开；`ended` 是最终状态；`loop` 是在没有等待或结束介入的情况下到达同一状态 `loopAfter` 次；`changes` 是每一次状态变化。未知的值是指出该值的配置错误。 |
@@ -169,11 +169,14 @@ server 只能运行 `mcp.actions` 列出的 action；其他所有 action 都属�
 | `show` | `id` | 对象及其行、section、skill、允许的 action 和 `ownerActions`。chat 的 `skills` 是它可以用 `/name` 输入的 skill，每个为 `{ name, description? }`，与客户端已经读取的 action 并列。 |
 | `section` | `id`、`section` | `{ "markdown", "next", "mark", "tail", "delta" }`，与 HTTP section 调用的读取相同；可选 `cursor`、`after`、`full`。 |
 | `pending` | 无 | `{ "items": [...] }`，只含 lead 可以运行的 action。 |
-| `answer` | `runId`、`waitId`、`choice` | `{ "runId", "waitId", "choice" }`；可选 `note`、`confirmed`。 |
+| `answer` | `runId`、`waitId`、`choice` | 代表一个允许的 action 的问题，返回 action 记录；可选 `note`、`confirmed`。 |
 | `running` | 无 | `{ "items": [...], "load": { "load1", "cores" } }`。 |
 | `history` | `id` | `{ "id", "markdown", "next" }`，即 History section。 |
-| `command` | `plugin`、`verb` | 插件 verb 的值，与 `operad <plugin> <verb>` 相同；可选 `args` 和 `input`。 |
+| `command` | `plugin`、`verb` | 插件 verb 的值，与 `operad <plugin> <verb>` 相同；可选 `args` 和 `input`。插件没有声明的 verb 会被拒绝，并附上它的 verb 及其参数的列表；verb `help` 答复这个列表，已声明的 verb 唯一的参数是 `--help` 时，答复它的用法而不运行它。 |
 | `act` | `action` | action 记录；可选 `id`、`args`、`note`。 |
+| `read` | `id` | 网页、搜索返回的文档，或本手册的一页（见下）；可选 `from`、`to`。 |
+
+`read` 接受 `operad-docs:<page>`，用来读取随 operad 提供的手册：按文件名指定页面（`operad-docs:config.md`），给插件作者的页面写作 `operad-docs:plugins/<file name>`，单独的 `operad-docs:` 表示索引。加上 `#<heading>` 只读那一节，例如 `operad-docs:chats-and-bots.md#routines`。最多返回 50,000 个字符，并附上下一次从哪一行开始读。安装中的其他文件都不能这样读取。
 
 本页其余部分给出每个工具完整的输入 schema 和结果形状。
 
@@ -277,9 +280,11 @@ server 只能运行 `mcp.actions` 列出的 action；其他所有 action 都属�
 }
 ```
 
-结果：`{ "runId", "waitId", "choice" }`，给出 note 时再加 `note`。它记录 actor `{ "via": "mcp", "id": "lead" }`。已经关闭的问题，或问题没有提供的 choice，是带有该视图消息的工具错误。当每个 choice 同时也是该项对象上的 action 时（`dev` 的等待），该 choice 通过那个 action 运行，因此它的确认和 `mcp.actions` 允许列表仍然适用，结果是 action 记录。需要确认的 action 要带 `"confirmed": true`。
+等待人的问题属于那个人。权限问题、agent 提出的问题、表单，以及选项并非全是其对象上的 action 的任何其他问题，都会得到一个工具错误，说明由 owner 回答，并且不记录任何东西，不论是哪个 run 提出的。这对 chat 的 agent 的工具同样成立。
 
-这个工具只接受一个 `choice`；它没有 `answers` 字段，那是 [`POST /v1/answer`](http.md) 的形式。只有一个带选项的问题的表单，会把该问题的标签列为该项的 `choices`，所以 `answer` 可以用其中一个来回答它。有多个问题的表单，或由人用自己的话回答的表单，要在 app 中或通过 HTTP 回答。
+当每个 choice 都是该项对象上的 action 时（`dev` 的等待），该 choice 像 [`act`](#act) 一样通过那个 action 运行：该 action 必须在 `mcp.actions` 中，要求确认的 action 还需要 `mcp.confirmActions` 和 `"confirmed": true`，actor 是 `{ "via": "mcp", "id": "lead" }`。结果是 action 记录。已经关闭的问题，或问题没有提供的 choice，是工具错误。
+
+你允许的 action 自己可能会回答问题：`chat:access` 会回答 chat 中新级别不会再问的那些未关闭的权限问题。允许它，就让 agent 可以这样做。
 
 ### `running` {#running}
 
@@ -330,7 +335,22 @@ server 只能运行 `mcp.actions` 列出的 action；其他所有 action 都属�
 }
 ```
 
-结果：插件 verb 的输出，与 `operad <plugin> <verb>` 打印的值相同。是对象的值原样作为结构化内容；其他任何值（列表、字符串）被包装为 `{ "value": ... }`。该调用构造 CLI 的 `[plugin, verb, ...args]`，由 `input` 代替 stdin，因此 `dev plan add` 和 `dev task add` 从它取得 brief。它针对已加载的插件解析这一对名称，因此即使插件名称与某个 kernel 命令相同，插件 verb 也会运行。名称本身就是 kernel verb 的插件会被拒绝，即使这一对名称解析到它的某个命令也一样。指定的插件没有声明的 kernel verb（`serve`、`init`、`plugin ...`、`secret ...`、`http ...`，以及 CLI 自己负责的其他命令），以及它没有声明的任何其他 verb，都会以工具错误被拒绝。
+结果：插件 verb 的输出，与 `operad <plugin> <verb>` 打印的值相同。是对象的值原样作为结构化内容；其他任何值（列表、字符串）被包装为 `{ "value": ... }`。该调用构造 CLI 的 `[plugin, verb, ...args]`，由 `input` 代替 stdin，因此 `dev plan add` 和 `dev task add` 从它取得 brief。它针对已加载的插件解析这一对名称，因此即使插件名称与某个 kernel 命令相同，插件 verb 也会运行。名称本身就是 kernel verb 的插件会被拒绝，即使这一对名称解析到它的某个命令也一样。指定的插件没有声明的 kernel verb（`serve`、`init`、`plugin ...`、`secret ...`、`http ...`，以及 CLI 自己负责的其他命令），以及它没有声明的任何其他 verb，都会以工具错误被拒绝。拒绝插件没有声明的 verb 时，会列出该插件的 verb，每个一行 `<plugin> <verb> <arguments>`；插件一个 verb 都没有声明时，列出声明了 verb 的插件。插件没有声明这样一个 verb 时，它的 verb `help`（还有 `--help` 和 `-h`）不报错地答复这个列表；已声明的 verb 唯一的参数是 `--help` 或 `-h` 时，答复它的那一行而不运行它。这些答复都以该插件供 `read` 读取的文档页面结尾，插件没有自己的页面时则以索引结尾。
+
+哪些调用会运行取决于谁在调用。每个命令都说明了它的哪些用法向 agent 开放：读取的那些，以及创建某种等你批准的东西的那些。
+
+| 插件 | 向 agent 开放 | 不开放 |
+|---|---|---|
+| `dev` | `repo list`、`plan add`、`task add`（新的计划或任务会等你）、`reruns` | `repo add`、`repo remove`、`task edit`、`task update`、`start` |
+| `bot` | `skill`、`mcp`、`setting`、`schedule`、`setup-dev`、`setup-git`（每个都是 proposal）、`setup`、`follow-ups`（列出），以及只对 chat 的 agent 在它自己的 chat 中开放的 `follow-up` 和 `follow-ups --cancel` | 对 lead 而言的 `follow-up` 和 `follow-ups --cancel` |
+| `memory` | `search`、`read`、`propose` | `score` |
+| `cron` | `routines list` | `routines` 的其他每种用法 |
+
+operad 在处理 chat 或其他对象时给了这些工具的 agent，只运行开放的调用，在每个[访问级别](access.md)下都是如此，不管 `mcp.actions` 列了什么。其他任何调用，包括另一个不向 agent 开放的插件的命令，都会被拒绝，不改变任何东西。工具错误会给出让你自己运行的命令行。
+
+lead 的 `operad mcp` 不服务于任何对象，它也运行开放的调用。其他任何调用都会被拒绝，除非 `mcp.actions` 写了 `<plugin>:<verb>`，例如 `dev:repo`。名称同时也是某个 action 的名称、并且有子命令的 verb，需要写成 `<plugin>:<verb> <subcommand>`，例如 `dev:task edit`，这样允许 `dev:task` action 不会同时允许 `task update`；没有同名 action 的 verb，例如 `dev:repo`，授权它所有不开放的用法（`repo add` 和 `repo remove`）。同名的 action 要求确认时，`mcp.confirmActions` 也必须写上同样的授权。
+
+你自己的插件用命令的 `agentMayRun` 字段开放它的调用；没有这个字段时，agent 一个都不能运行，lead 需要授权。命令行不需要授权。这些都不涉及 agent 自己的 shell：shell 命令，包括 `operad`，遵循访问级别。
 
 ### `act` {#act}
 

@@ -14,7 +14,7 @@ description: 由 operad serve 保留的终端：在任何文件夹中运行任�
 operad plugin enable terminal
 ```
 
-如果 `serve` 没有自己重新加载，就重启它。在安装版的 operad 中，插件的包会下载到 home 中：`operad serve` 在开始服务后于后台下载，然后重新加载，所以任何一次启动都不用等它。在那之前 `terminal` 没有设置好（`/setup terminal`，Setup Terminal）。下载失败会写进 `<home>/store/logs/terminal/install.log`，并在 `serve` 下次启动时再试；`operad plugin enable terminal` 会立即尝试，并说明失败的原因。要关闭终端：`operad plugin disable terminal`。客户端通过 HTTP 打开终端，所以 [`http.enabled`](http.md#the-http-section) 必须为 true。没有打开终端的 `operad` 命令。
+如果 `serve` 没有自己重新加载，就重启它。在安装版的 operad 中，插件的包会下载到 home 中：`operad serve` 在开始服务后于后台下载，然后重新加载，所以任何一次启动都不用等它。在那之前 `terminal` 没有设置好（`/setup terminal`，Setup Terminal）。下载失败会写进 `<home>/store/logs/terminal/install.log`，并在 `serve` 下次启动时再试；`operad plugin enable terminal` 会立即尝试，并说明失败的原因；批准 bot 再次开启 `terminal` 的 proposal 时也是如此。无论包是怎样安装的，它一到达，正在运行的 `serve` 就会重新加载。要关闭终端：`operad plugin disable terminal`。客户端通过 HTTP 打开终端，所以 [`http.enabled`](http.md#the-http-section) 必须为 true。没有打开终端的 `operad` 命令。
 
 ## 可以启动什么 {#what-you-can-start}
 

@@ -46,9 +46,24 @@ profile 是一个 JSON 对象。每个 chat 和每个生成的 step 都从下面
 
 `readOnly` 使调用的工作目录变为只读：在那里的写入或编辑会询问，`bash` 命令也会询问，除非它在只读命令的短名单上。读取命令可以以 `cd <dir>` 开头，不写入任何地方的重定向（`2>/dev/null`、`2>&1`）是允许的；重定向到文件仍会询问。deny 仍然优先。
 
-`level` 是 chat 的访问级别。`plan` 是只读的；`ask` 对每次写入和每条不确定只读的命令都询问；`edits` 放行工作目录内的写入，而工作目录外的写入和不确定只读的命令会询问；`full` 什么都不问。在 `full` 下，匹配器跟不上的命令（内联代码、shell 展开、切换目录后它跟不上的路径）会运行，除非明确匹配某条 deny，而 `plan`、`ask` 和 `edits` 仍会就它询问。在 `full` 下只剩 `denyPaths`、`denyCommands`、`readOnly` 和 `readPaths` 之下的写入还起作用：deny 会拒绝，只读的工作目录会就写入或不确定只读的命令询问，`readPaths` 之下的写入会询问。`askCommands`、`askPaths` 和未列出的 MCP 工具在 `full` 下不询问；它们在 `plan`、`ask` 和 `edits` 下仍然适用。对外写入的问题在 `full` 下不适用；在 `plan`、`ask` 或 `edits` 的后台运行中仍会询问。chat 在仓库上从 `plan` 开始，在 bot 上从 bot 的 `accessLevel` 设置开始（未设置时为 `ask`；`full` 除 deny 规则外什么都不问），但定时任务的运行例外，它从 `full` 开始；`/access <level>` 可以更改它；见 [chat 和 bot](chats-and-bots.md#access-level)。
+`level` 是 chat 的访问级别。`plan` 是只读的；`ask` 对每次写入和每条不确定只读的命令都询问；`edits` 放行工作目录内的写入，而工作目录外的写入和不确定只读的命令会询问；`full` 什么都不问。在 `full` 下，匹配器跟不上的命令（内联代码、shell 展开、切换目录后它跟不上的路径）会运行，除非明确匹配某条 deny，而 `plan`、`ask` 和 `edits` 仍会就它询问。在 `full` 下只剩 `denyPaths`、`denyCommands`、`readOnly` 和 `readPaths` 之下的写入还起作用：deny 会拒绝，只读的工作目录会就写入或不确定只读的命令询问，`readPaths` 之下的写入会询问。`askCommands`、`askPaths` 和未列出的 MCP 工具在 `full` 下不询问；它们在 `plan`、`ask` 和 `edits` 下仍然适用。对外写入的问题在 `full` 下不适用；在 `plan`、`ask` 或 `edits` 的后台运行中仍会询问。chat 在仓库上从 `plan` 开始，在 bot 上从 bot 的 `accessLevel` 设置开始（未设置时为 `edits`；`full` 除 deny 规则外什么都不问），但定时任务的运行例外，它从 `full` 开始；`/access <level>` 可以更改它；见 [chat 和 bot](chats-and-bots.md#access-level)。
+
+因此处于 `edits` 的 bot chat 在 bot 自己的工作目录中写文件不会询问，而对工作目录之外的写入和不确定只读的命令会询问。这包括 `memory/instructions.md`，即你给 bot 的长期指示：bot 可以不经询问修改它。把 bot 的 `accessLevel` 设为 `ask`，每次写入都会问你。即使在那里，有些文件也会被[拦下](#files-that-can-run-a-command)。
 
 `readPaths` 允许读取位于 `denyPaths` 某个上级条目之下的目录。它不允许写入：在那里写入会询问。
+
+## 会运行命令的文件 {#files-that-can-run-a-command}
+
+工作目录中的文件可以让之后的某条命令在 profile 之外运行，所以有些文件在那里会被拦下，不论在哪一层：
+
+- 任何 `.git` 目录中的 `config` 文件或 `hooks` 目录，在每个级别（包括 `full`）下都拒绝读取和写入。
+- 在 `plan`、`ask` 和 `edits` 下，对 `.git` 目录或文件的每次写入都被拒绝，不提问，也没有 `Always allow`。不确定只读的 shell 命令提到这样的路径时算作写入。读取仍然允许；`git commit` 这类不提到这种路径的命令照旧判断。
+
+claude 自己的配置可以指定 hook、allow 规则和 server。在 `plan`、`ask` 和 `edits` 下，写入 `.claude` 目录中的任何内容或 `.mcp.json` 都会询问，不论它在工作目录的哪一层。`full` 不询问。
+
+operad 自己的 git 命令不运行 agent 可能配置的东西。在 memory 和 wiki 仓库中，它们关闭 file monitor、hook、commit 签名、外部 diff、文本转换和仓库自己的 filter。需要这种 filter 的文件不会被提交：提交失败并说明原因。你全局 git 设置中的 filter 仍然会运行。在你的仓库中，`dev` 关闭 file monitor、外部 diff 和文本转换；你的 hook 和 filter 照旧运行。
+
+这和 profile 的其他部分一样是按文本匹配的。它看不到不以 `.git` 命名的 git 仓库布局，也看不到指向其中的链接。
 
 ## 默认 profile {#the-default-profile}
 
@@ -60,7 +75,7 @@ dev 的 task worker 是例外：它只从默认值的 deny 规则开始，不带
 |---|---|
 | `denyPaths` | `~/.ssh`、`~/.gnupg`、`~/.aws`、`~/.config/gh`、`~/.radian`、`~/Library/Keychains`、`~/Library/Application Support/Google/Chrome`、`~/Library/Application Support/Firefox`、`~/Library/Safari`、`.git/config`、`.git/hooks` |
 | `denyCommands` | `sudo`、`su`、`rm -rf /`、`rm -rf ~`、`mkfs`、`dd`、`diskutil`、`shutdown`、`reboot`、`launchctl`、`crontab -r`、`git push --force*`、`git push --delete`、`curl … \| sh`、`wget … \| sh`、`pkill`、`killall` |
-| `askCommands` | `git push`、`brew install`、`npm install -g`、`pip install`、`osascript`、`open` |
+| `askCommands` | `git push`、`brew install`、`npm install -g`、`pip install`、`osascript`、`open`、`operad *remove`、`operad delete`、`operad cancel`、`operad *:cancel`、`operad plugin disable` |
 | `askPaths` | `~/.zshrc`、`~/.*profile` |
 | `outwardCommands` | `git push`、`gh pr create`、`gh pr comment`、`gh issue create`、`gh issue comment`、`gh release create`、`curl`、`wget`、`mail`、`mailx`、`sendmail` |
 | `outwardAllow` | `owner` |
@@ -71,6 +86,20 @@ bot 会加上 operad home 和 `operad` 命令：home 中除 bot 自己的目录�
 仓库 chat 会把 `operad` 加入 `denyCommands`，并在主 clone 中以只读开始，它的 skill 目录在那里也是只读的。没有指定 profile 的生成 step 得到未经改动的默认值；指定了 profile 的 flow 在它之上追加。
 
 规则是由单词组成的模式；`*` 匹配单词中的任意字符。`-rf` 匹配相同的单短横字母，顺序不限，`…` 不增加任何条件。因此 `git push --force*` 能匹配 `git -C x push --force`。内联命令（例如 `bash -c`、`python -c`、`bun -e`、`osascript -e`、`find -exec`、`xargs`、`eval`、反引号或 `$()`）在设置了 `denyCommands` 而没有设置 `askCommands` 时被拒绝；设置了 `askCommands` 时则改为询问，因为匹配器看不到它运行的内容。处于 `full` 的 chat 则会运行它，除非明确匹配某条 deny；`plan`、`ask` 和 `edits` 保留拒绝或询问。完整的规则表见 `packages/access-match/REFERENCE.md`。
+
+### 会删除东西的 `operad` 命令 {#operad-commands-that-remove-something}
+
+agent 的 shell 可以像运行任何程序一样运行 `operad` 命令。profile 拦下删除东西的命令（`operad dev repo remove`、`operad routines remove`、`operad secret delete`、`operad dev:cancel`、`operad plugin disable`）时：
+
+| agent 在哪里运行 | 会发生什么 |
+|---|---|
+| bot chat 或仓库 chat，任何级别 | 被拒绝：这些 chat 拒绝 `operad` 命令 |
+| 没有指定级别的生成 step | 先询问 |
+| 保留默认 ask 规则、低于 `full` 的其他 profile | 先询问 |
+| `full` 访问，且没有那条 deny | 不提问直接运行 |
+| dev 任务（worker、reviewer、conflict fixer） | 不提问直接运行 |
+
+规则读取的是命令的文本。`bunx operad`、用 `bun` 运行的 CLI 源文件、`timeout 5 operad`，以及在 `full` 下的 `$(which operad)` 都不会被识别，chat 的 deny 也识别不了。请把 `full` 访问和任务的 worktree 看作能运行任何 `operad` 命令。
 
 ## `access-user.json` {#access-userjson}
 
@@ -143,6 +172,18 @@ bot 会加上 operad home 和 `operad` 命令：home 中除 bot 自己的目录�
 profile 中的 `allowMcp`（或 bot 设置中的 `mcpAllow`）以 `<server>.<tool>` 或 `<server>.*` 的形式，列出无需询问即可运行的 MCP 工具。只要有这个字段，即使是空列表，MCP 工具就受 profile 管辖：未列出的工具算作写入，会先询问。已列出的工具无需询问即可运行；如果 deny 路径或命令覆盖了这次调用，deny 仍然优先。
 
 被回答的 MCP 问题和其他命令一样被记录：`kind` 是 `command`，`value` 是 `mcp <server>.<tool>`，`cwd` 是工作目录。条目只与该 server 和该工具完全匹配。
+
+## 网页 {#web-pages}
+
+带有 operad 工具的 agent 用 `read` 工具读取网页，给它一个 `http` 或 `https` 地址。这在任何级别都不询问，在后台运行中也一样，关于 `curl` 的规则也不适用于它。地址可以把数据带给它所指的 server。claude 自己的 `WebFetch` 和 `WebSearch` 也不询问。
+
+这个工具只读取公共地址：`localhost`、私有网络和 tailnet 会被拒绝，重定向或主机名通向那里时也一样。它最多跟随五次重定向，不发送 cookie 或登录信息，只返回文本，截断在 50,000 个字符；agent 从后面的行接着读。operad 没有自己的网页搜索。
+
+这个工具读取它的程序运行环境中的代理变量：`http` 地址用 `HTTP_PROXY`，`https` 地址用 `HTTPS_PROXY`，否则用 `ALL_PROXY`；小写的名称也可以用，并且优先。代理是 `http`、`https` 或 SOCKS5 代理，例如 `http://127.0.0.1:7890` 或 `socks5://127.0.0.1:7891`。`socks5`、`socks5h` 和 `socks` 含义相同：由代理解析主机名。SOCKS4 代理会被拒绝并报错。`NO_PROXY` 列出直接读取的主机，用逗号分隔：一个名称涵盖它的子域名，名称或地址可以以 `:port` 结尾，`*` 表示每个主机。`10.0.0.0/8` 这样的地址范围只涵盖写成 IP 的地址。
+
+通过代理时由代理解析主机名，所以 operad 只检查写出来的地址：私有和回环 IP 地址、`localhost`、不带点的名称，以及 `.local`、`.internal` 或 `.lan` 这类名称会被拒绝。看起来是公共的名称通向私有地址的情况，留给代理处理。
+
+Clash 或 Surge 这类处于 fake-ip 模式的代理 app，会用 `198.18.0.0/15` 中的替代地址回答名称查询。对看起来是公共的主机名，这个工具接受这些地址；而直接写出这种 IP 的地址会被拒绝。
 
 ## 后台运行 {#background-runs}
 

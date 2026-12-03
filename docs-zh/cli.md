@@ -34,11 +34,13 @@ description: operad 的每个命令和选项、它们的参数、输出和退出
 
 CLI 自身拥有的命令，在下表注明处接受紧跟在命令名之后的 `--help`；插件的 verb 会原样收到它的参数。`operad --help` 和 `operad help` 会打印完整的命令表。
 
+`memory search`、`memory read`、`bot skill`（不带 `--from`）、`bot mcp`（不给命令）、`bot setting`、`bot plugin`（带 `set`）、`bot setup-dev` 和 `bot setup-git` 在 stdin 不是终端时从 stdin 读取文本。它们等待 2 秒接收最初的字节：没有收到时，命令在 stderr 上说明这一点并在没有输入的情况下继续，之后到达的内容不会被读取。所以开始写输出较慢的程序，需要先把输出存到文件里，再用 `< file`。
+
 | 命令 | 参数 | 作用与输出 |
 |---|---|---|
 | `operad` | 无 | home 不存在时创建它，没有 `serve` 响应时启动它，并在默认 bot 的主 chat 上打开[终端客户端](tui.md)：有绑定 Telegram 的 chat 时是它，否则是它最近一个打开的 chat（定时 prompt 打开的 chat 不算）。没有打开的 chat 时，它打开一个新 chat，光标位于输入框中，第一条消息会创建它。新 chat 是 bot 上的 `bot:chat`。 |
-| `operad doctor` | `[--json]` | 检查 home，不改动其中任何内容。每项检查打印一行，`ok` 或 `problem`：home 和 `config.json`、每个已启用的插件、每个 agent 及其版本和是否已登录（或者一行 `ok` 说明它没有设置好，只有一个 agent 都没有时才是 `problem`）、`serve` 是否有响应、本机没有的或有响应的 `serve` 在那里不响应的每个 `http.listen` 地址各一行 `ok`（本机一个都没有，或 `serve` 会拒绝某个条目时为 `problem`）、没有安装 git 时说明这一点的一行 `ok`（chat 不需要 git；任务需要），设置了 `dev.testHost` 时的测试主机，以及 `operad pending` 报告为设置问题的内容。`operad init` 报告为 `not set up:` 的 agent，如果它其实在这台机器上（已退出登录，或版本太旧），在这里是一行 `problem`：`agent <name> cannot be used:`，并说明该怎么做。`problem` 行以接下来要输入的命令结尾。对已退出登录的 agent，当 operad 能登录该 agent 时是 `operad bot:login <bot>`，否则是该 agent 自己的命令。对版本太旧的 agent，是它那一行引用的更新命令（例如 `claude update`），那一行没有引用命令时是 `set up <name>, then operad doctor`。只要有一行是问题，就以 `1` 退出。`--json` 打印 `{ "ok", "checks": [{ "id", "ok", "message", "next" }] }`。 |
-| `operad init` | 无 | 在 `config.json` 缺失时创建它，并检查每个已加载的插件。打印 `created <file>` 或 `using <file>`，然后每项检查打印一行 `<plugin>: <result>`。新 home 启用 `chat`、`bot`、`memory`、`cron`、`shell`、`pool`、`dev`、`telegram`、`terminal`、`pi` 和 `codex`，在 `PATH` 上找到 `claude` 时还启用 `claude`；这时它还会在 home 中安装 `@operad-io/harness-claude` 及其 SDK。找不到 `pi` 时，它在 home 中安装 operad 自己固定版本的 pi，这需要联网一次：如果 `claude` 也找不到，就立即安装，否则由 `operad serve` 在开始服务后安装。pi 下载失败不会让 `init` 失败：它打印 `pi: not set up: <reason>`，下次启动时会再试。`init` 不等 `terminal` 的包：`operad serve` 在开始服务后安装它，在那之前它的检查打印 `not set up:`。已启用插件的检查是：`shell` 开启时即就绪，每个已启用的 harness 在 `PATH` 上找到它的 agent，对 `pi` 来说也可以是 operad 安装的那一份，`dev` 开启时连通每个已注册仓库的 remote（见 [dev 命令](#dev-commands)）。找不到 agent 的 harness、没有 token 的 `telegram`，以及包还没安装的 `terminal`，会打印 `not set up:` 并说明该怎么做，这不算失败。agent 没有登录时的 `claude` 和 `codex`，以及 agent 比 operad 需要的版本旧时的 `claude`、`codex` 和 `pi`，也是这样（`pi` 的检查不要求登录）。没有别的问题时，`init` 以 `0` 退出。遇到真正的失败时它以非零退出：`config.json` 无效、某个已启用的插件加载不了（原因写在 stderr），或者某项检查失败。 |
+| `operad doctor` | `[--json]` | 检查 home，不改动其中任何内容。每项检查打印一行，`ok` 或 `problem`：home 和 `config.json`、每个已启用的插件、每个 agent 及其版本和是否已登录（或者一行 `ok` 说明它没有设置好，只有一个 agent 都没有时才是 `problem`）、`serve` 是否有响应、本机没有的或有响应的 `serve` 在那里不响应的每个 `http.listen` 地址各一行 `ok`（本机一个都没有，或 `serve` 会拒绝某个条目时为 `problem`）、没有安装 git 时说明这一点的一行 `ok`（chat 不需要 git；任务需要），设置了 `dev.testHost` 时的测试主机，以及 `operad pending` 报告为设置问题的内容。在这台机器上但没有设置好（已退出登录，或版本太旧）的 agent，在这里是一行 `problem`：`agent <name> cannot be used:`，并说明该怎么做。`problem` 行以接下来要输入的命令结尾。对已退出登录的 agent，当 operad 能登录该 agent 时是 `operad bot:login <bot>`，否则是该 agent 自己的命令。对版本太旧的 agent，是它那一行引用的更新命令（例如 `claude update`），那一行没有引用命令时是 `set up <name>, then operad doctor`。只要有一行是问题，就以 `1` 退出。`--json` 打印 `{ "ok", "checks": [{ "id", "ok", "message", "next" }] }`。 |
+| `operad init` | 无 | 在 `config.json` 缺失时创建它，并检查每个已加载的插件。打印 `created <file>` 或 `using <file>`，然后每项检查打印一行 `<plugin>: <result>`（只是没有设置好的插件的检查除外），最后在没有失败时打印 ``run `operad` to start chatting``（`bot` 关闭时为 ``run `operad` to start``）。新 home 启用 `chat`、`bot`、`memory`、`cron`、`shell`、`pool`、`dev`、`telegram`、`terminal`、`pi` 和 `codex`，在 `PATH` 上找到 `claude` 时还启用 `claude`；这时它还会在 home 中安装 `@operad-io/harness-claude` 及其 SDK。找不到 `pi` 时，它在 home 中安装 operad 自己固定版本的 pi，这需要联网一次：如果 `claude` 也找不到，就立即安装，否则由 `operad serve` 在开始服务后安装。pi 下载失败不会让 `init` 失败：它打印 `pi: not set up: <reason>`，下次启动时会再试。`init` 不等 `terminal` 的包：`operad serve` 在开始服务后安装它，在那之前它没有设置好。已启用插件的检查是：`shell` 开启时即就绪，每个已启用的 harness 在 `PATH` 上找到它的 agent，对 `pi` 来说也可以是 operad 安装的那一份，`dev` 开启时连通每个已注册仓库的 remote（见 [dev 命令](#dev-commands)）。找不到 agent 的 harness、没有 token 或没有允许的用户的 `telegram`、包还没安装的 `terminal`，以及没有已注册仓库的 `dev`，都是没有设置好：这不算失败，`init` 也不为它们打印任何行。agent 没有登录时的 `claude` 和 `codex`，以及 agent 比 operad 需要的版本旧时的 `claude`、`codex` 和 `pi`，也不打印（`pi` 的检查不要求登录）；关于 agent 该怎么做，由 `operad doctor` 说明。没有别的问题时，`init` 以 `0` 退出。遇到真正的失败时它以非零退出：`config.json` 无效、某个已启用的插件加载不了（原因写在 stderr），或者某项检查失败。 |
 | `operad serve` | 无 | 运行此 home 的循环：启动等待、运行 step、提供 HTTP 服务并运行 notify。为每个监听地址打印 `http <url>`，最后打印 `serving <home>`。另一个 `serve` 持有该 home 时退出码为 `4`。 |
 | `operad serve stop` | `--timeout <secs>` | 用 SIGTERM 停止此 home 的 `serve`；见[停止 serve](#stopping-serve)。 |
 | `operad pending` | `--json` | 列出等待人处理的事项：run、step、对象的标题、提示、选项和 action。为空时打印 `nothing is waiting`。 |
@@ -85,16 +87,20 @@ CLI 自身拥有的命令，在下表注明处接受紧跟在命令名之后的 
 | `operad dev start <task>` | `--repo` | 请求启动一个 ready 任务。打印 `start requested for <id>`。 |
 | `operad dev reruns` | 无 | 列出仅在 rerun 时才通过的测试，以及它们所属的任务。 |
 | `operad bot skill <bot> <name>` | `--from <dir>` | 提议一个新的或已更改的 skill；由人批准。 |
-| `operad bot mcp <bot> <name> [<command> [args…]]` | 自身没有选项；命令中的词是服务器的 | 读取一个本地 MCP 服务器的 tools 后提议注册它。不给命令时，从 stdin 读取粘贴进来的 `mcpServers` 条目。 |
+| `operad bot mcp <bot> <name> [<command> [args…]]` | 自身没有选项；命令中的词是服务器的 | 提议一个本地 MCP 服务器；在人批准之前不会启动任何东西。不给命令时，从 stdin 读取粘贴进来的 `mcpServers` 条目。 |
 | `operad bot setting <bot>` | 无 | 根据 stdin 上的 JSON，为一个 bot 提议更改设置；由人批准。 |
-| `operad bot setup-dev <bot> <repository directory>` | `< dev.json` | Setup Dev：没有输入时，它打印给 agent 的步骤；stdin 上有该仓库的 `dev.json` 时，它提议为该仓库打开 `dev`，由人批准。 |
+| `operad bot plugin <bot> <plugin> on\|off`、`operad bot plugin <bot> <plugin> set <setting>` | 带 `set` 时为 `< value.json` | 提议打开或关闭一个插件，或把它的一项设置改为 stdin 上的 JSON 值（`null` 删除该设置）；由人批准。见[打开或关闭插件，或修改它的设置](chats-and-bots.md#turn-a-plugin-on-or-off-or-change-its-setting)。 |
+| `operad bot setup-dev <bot> <repository directory> [--work-in branch\|worktree]` | `< dev.json` | Setup Dev：没有输入时，它打印给 agent 的步骤；stdin 上有该仓库的 `dev.json` 时，它提议为该仓库打开 `dev`，由人批准。`--work-in` 在用户要求时设置工作在哪里进行。 |
 | `operad bot setup <bot> <plugin> [target]` | | Setup <name>：打印该插件自己的检查发现缺少的内容，以及它的设置指南中的步骤，供 bot 的 agent 照着做。在 bot chat 中，`/setup <plugin> [target]` 会把同样的内容发到 chat 里。 |
 | `operad bot setup-git <bot> <folder>` | `< {"gitignore", "identity"}` | 在这里设置 git，供 bot 的 agent 使用：没有输入时，它打印步骤（缺少 git 时安装它，每条命令都是一个经批准的 pending 项，然后是提议）；stdin 上有一个 JSON 对象时（`{}` 表示使用默认值），它为一个没有 git 或没有 commit 的文件夹提议第一个 commit：`.gitignore`、文件列表以及名字和邮箱（预先从电脑账户填好），由人在 Pending 中批准。位于另一个 git 仓库内的文件夹、home 文件夹和磁盘根目录会被拒绝。 |
-| `operad bot schedule <bot> add\|edit\|remove <name>` | `--words <text>`、`--schedule <cron>`、`--prompt <text>`、`--model <model>`、`--effort <effort>` | 提议添加、更改或删除一个定时任务；由人批准。 |
+| `operad bot telegram-user <bot> <user id>` | | 供 bot 的 agent 使用：提议把一个给 Telegram bot 写过消息的账户加入 `telegram.users`；由人批准。从没给该 bot 写过消息的 id 会被拒绝。见[设置](telegram.md#set-it-up)。 |
+| `operad telegram connect` | 无 | 供 bot 的 agent 使用：在发起调用的 chat 和 Pending 中，用一个隐藏的输入框向你索取 Telegram bot token；`serve` 在几秒内显示它。 |
+| `operad telegram senders` | 无 | 供 bot 的 agent 使用：打印已连接的 Telegram bot 的名字，以及在没有允许任何用户期间给它写过消息的最新五个账户。 |
+| `operad bot schedule <bot> add\|edit\|remove <name>` | `--words <text>`、`--schedule <cron>`、`--prompt <text>`、`--agent <agent>`、`--model <model>`、`--effort <effort>` | 提议添加、更改或删除一个定时任务；由人批准。 |
 | `operad bot follow-up <chat> --at <time> --do <sentence>` | `--at <time>`、`--do <sentence>` | 在 bot chat 中设置一个 Follow-up；立即生效。供该 chat 的 agent 使用；见 [Follow-ups](chats-and-bots.md#follow-ups)。 |
 | `operad bot follow-ups <chat>` | `--cancel <id>` | 列出该 chat 的 follow-up，或用 `--cancel` 取消其中一个。 |
-| `operad memory search <query>` | `--scope <scope>`、`--field <name>=<value>`、`--limit <n>` | 搜索共享的 wiki、bot 的 memory 和 bot 的 chat。打印每个结果的文档 id、标题、行范围和片段，然后是随结果一起返回的目录说明。`--scope` 接受 `wiki`、`memory` 或 `chats`；`--field` 按 frontmatter 缩小范围；`--limit` 限制结果数量。同样的参数也可以作为 JSON 从 stdin 给出。 |
-| `operad memory read <id>` | `from`、`to`、`--json` | 读取搜索返回的一个文档，或由 `from` 和 `to`（都从 1 开始）指定的行范围。读取一篇被其他笔记链接的笔记时，末尾会附上它的 `Backlinks`，每一条带有链接它的笔记的路径、行号和一段摘录。默认打印文本；`--json` 给出同样的结果，包括一个 `backlinks` 数组。id 和范围也可以作为 JSON 从 stdin 给出。 |
+| `operad memory search <query>` | `--scope <scope>`、`--field <name>=<value>`、`--limit <n>` | 搜索共享的 wiki、bot 的 memory 和 bot 的 chat。打印每个结果的文档 id、标题、行范围和片段，然后是随结果一起返回的目录说明。`--scope` 接受 `wiki`、`memory` 或 `chats`；`--field` 按 frontmatter 缩小范围；`--limit` 限制结果数量。不给参数时，它们可以在 stdin 不是终端时作为 JSON 从 stdin 给出。 |
+| `operad memory read <id>` | `from`、`to`、`--json` | 读取搜索返回的一个文档，或由 `from` 和 `to`（都从 1 开始）指定的行范围。读取一篇被其他笔记链接的笔记时，末尾会附上它的 `Backlinks`，每一条带有链接它的笔记的路径、行号和一段摘录。默认打印文本；`--json` 给出同样的结果，包括一个 `backlinks` 数组。不给参数时，id 和范围可以在 stdin 不是终端时作为 JSON 从 stdin 给出。 |
 | `operad memory score` | `--cases <dir>`、`--bot <name>`、`--memory <dir>`、`--window <n>`、`--no-record`、`--answer-with <program>` | 对 bot 当前的 memory 运行 memory 回归集，并把分数追加到 home 中的 `memory-scores.jsonl`。打印分数、与同一回归集上一次运行相比的变化，以及每个失败的用例。见[回归集](memory.md#the-regression-set)。 |
 | `operad memory propose` | `--chat <id>` | 在 chat 记录中找出更正，把每一条存为一个 pending 项；带着正确答案应当说出的短语批准其中一项，就会添加一个用例。打印提议了多少条。 |
 
@@ -146,7 +152,8 @@ CLI 自身拥有的命令，在下表注明处接受紧跟在命令名之后的 
 | `--words <text>` | `bot schedule` | 用文字描述的 schedule，在提议中显示在 cron 表达式旁边。 |
 | `--schedule <cron>` | `bot schedule` | 使用本机本地时区的五字段 cron 表达式。 |
 | `--prompt <text>` | `bot schedule` | 一次触发所打开的 chat 的第一条消息。 |
-| `--model <model>` | `bot schedule` | 一次触发的 chat 使用的 model；`--model ""` 会清除它。 |
+| `--agent <agent>` | `bot schedule` | 定时任务的运行使用的 agent，例如 `claude` 或 `pi`；`--agent ""` 会清除它，改用 bot 的 agent。 |
+| `--model <model>` | `bot schedule` | 一次触发的 chat 使用的 model，必须是定时任务的 agent 列出的 model；`--model ""` 会清除它。 |
 | `--effort <effort>` | `bot schedule` | 一次触发的 chat 使用的 effort；`--effort ""` 会清除它。 |
 | `--at <time>` | `bot follow-up` | follow-up 到期的时间：`2026-12-01 09:00`（本地时间）或相对时间，例如 `+2h`。最多提前 30 天。 |
 | `--do <sentence>` | `bot follow-up` | 用一句话说明到期时要做什么。 |
@@ -267,6 +274,7 @@ action 以 `<plugin>:<action> <id>` 运行，或以 `<plugin> <action> <id>` 运
 operad dev:reject T-0003 --note "cover concurrent writers"
 operad dev confirm T-0003 --yes
 operad chat:send C-0001 --note "why does the gate fail on main?"
+operad chat:agent C-0001 --agent claude
 operad chat:model C-0001 --model sonnet
 ```
 
@@ -301,11 +309,11 @@ is running`，前提是没有 `serve` 持有该 home。
 
 `operad bot skill <bot> <name> [--from <dir>]` 提议一个新的或已更改的 skill。不带 `--from` 时，stdin 是一个带有 `skill_md` 和 `files` 的 JSON 对象；带该选项时，读取该目录中的文件。skill 需要一个 `SKILL.md`。在有人于 pending 中批准该提议之前，不会写入任何内容。
 
-`operad bot mcp <bot> <name> <command> [args…]` 启动一次本地 MCP 服务器，读取它的 tool 列表，并提议注册它。不给命令时，stdin 是粘贴进来的 `mcpServers` 条目。包命令（`npx`、`bunx`、`uvx`、`pipx`）必须指明确切的版本，如 `name@1.2.3`；tag 或版本范围会在服务器启动之前被拒绝。远程服务器（给出地址的）目前还无法注册。
+`operad bot mcp <bot> <name> <command> [args…]` 提议注册一个本地 MCP 服务器，不运行任何东西。第一次批准会启动它并读取它的 tool 列表；第二次批准（批准显示这些 tool 的那一项）把它加到 bot 上（见 [Bot 命令](chats-and-bots.md#bot-commands)）。不给命令时，stdin 是粘贴进来的 `mcpServers` 条目。包命令（`npx`、`bunx`、`uvx`、`pipx`）必须指明确切的版本，如 `name@1.2.3`；tag 或版本范围会被拒绝。远程服务器（给出地址的）目前还无法注册。
 
 `operad bot setting <bot>` 从 stdin 读取一个 JSON 对象并提议该更改。bot 可以收紧默认的访问配置，但绝不能放宽。MCP 服务器不在这里更改；请使用 `bot mcp`。
 
-`operad bot schedule <bot> add|edit|remove <name>` 提议添加、更改或删除一个定时任务。`add` 接受 `--schedule`、`--words` 和 `--prompt`；`edit` 接受要更改的一个或多个字段以及 `--words`；`remove` 接受 `--words`。可选的 `--model` 和 `--effort` 设置或清除这两个字段。提议会以文字和 cron 两种形式显示 schedule，并显示 prompt、model 和 effort；在人批准之前不会运行任何东西。
+`operad bot schedule <bot> add|edit|remove <name>` 提议添加、更改或删除一个定时任务。`add` 接受 `--schedule`、`--words` 和 `--prompt`；`edit` 接受要更改的一个或多个字段以及 `--words`；`remove` 接受 `--words`。可选的 `--agent`、`--model` 和 `--effort` 设置或清除这些字段，无法运行的 agent 或 model 会被拒绝。提议会以文字和 cron 两种形式显示 schedule，并显示 prompt、agent、model 和 effort；在人批准之前不会运行任何东西。
 
 ## 可运行的示例 {#runnable-examples}
 

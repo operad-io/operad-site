@@ -20,4 +20,4 @@ missing heading id, a link that no longer matches. It cannot judge the wording.
 Then run `node scripts/build-docs.mjs ../operad/docs/user` and commit `docs-zh/`
 and the generated `zh/docs/` together.
 
-Last translated from operad at `cb8cf415` (0.5.1: the Terminal page, pi installed at start, sign-in messages for failed replies, radian no longer shipped, model names).
+Last translated from operad at `v0.6.0` (0.6.0: changing a chat's agent, bots proposing plugin changes, Telegram set up from a chat, Setup Operad Bot, the `read` tool and web pages, files that can run a command, MCP command grants, `edits` as the bot default).

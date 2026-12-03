@@ -94,6 +94,7 @@
 <h1 id="the-terminal-client">终端客户端</h1>
 <p><code>operad tui</code> 是同一个 <code>/v1</code> 接口的终端客户端。在全新的 <code>~/.operad</code> 下，它不需要任何其他东西：不用改 config，不用在另一个终端里运行 <code>operad serve</code>，也不用 token。它从不打开 store，也从不加载插件。</p>
 <p>不带命令的 <code>operad</code> 是进入的捷径：home 不存在时创建它，没有 <code>serve</code> 响应时启动它，并打开默认 bot 的主 chat：有绑定 Telegram 的 chat 时打开它，否则打开最近一个打开的 chat。没有打开的 chat 时，它打开一个新 chat，光标位于输入框中，第一条消息会创建它。要开始另一个 chat，在 bot 上使用 <code>bot:chat</code>。</p>
+<p>你从某个终端发出的每条消息都会附带告诉默认 bot 你运行 <code>operad</code> 时所在的文件夹，所以“这个文件夹”指的就是它，例如在 <a href="../../../zh/docs/setup-prompt/">Setup Dev</a> 中。这不会改变 bot 在哪里工作，也不会改变它可以读取和更改什么。文件夹是你的 home 目录或位于 operad home 中时，或者你是用 <code>operad tui</code> 启动客户端时，不会告诉它任何文件夹。</p>
 <h2 id="why-it-exists">为什么需要它<a class="anchor" href="#why-it-exists" aria-label="链接到本节">#</a></h2>
 <p>等你处理的事和正在进行的 run 都由 <code>operad serve</code> 持有。终端客户端让你不离开终端就能看到并处理它们：哪些 pending、哪些在运行、对象的各个部分和 history，以及对象提供的 action。它只通过 <code>/v1</code> 接口与 <code>serve</code> 通信，这与手机 app 用的是同一个接口，所以它显示的内容与 app 相同，也不认识任何插件。没有服务器在运行时，它会替你启动一个，所以第一次使用不需要任何设置。它自己从不打开 store，只通过运行对象提供的 action 来做出改动。</p>
 <h2 id="how-it-works">它如何工作<a class="anchor" href="#how-it-works" aria-label="链接到本节">#</a></h2>

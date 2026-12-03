@@ -70,7 +70,7 @@ chat 是与 agent 的一段长对话。**Chat** tab 列出已打开的 chat，�
 
 新建 chat 的入口在 Chat tab 上，而不在仓库页或 bot 页上。它要求填写父对象（仓库或 bot）、agent、model、effort 和标题；标题可选，省略时取自第一条消息。第一条消息才会创建 chat：打开新建 chat 页后不发消息就离开，不会留下空的 chat。app 用这些参数和第一条消息，一步调用父对象的创建 action（仓库用 `dev:chat`，bot 用 `bot:chat`），然后打开返回的 chat。
 
-- **Agent**：已加载时可选 `claude`、`codex` 或 `pi`。仓库 chat 只提供 `claude` 和 `pi`：它们能在工具调用开始之前拦下它，而这个 chat 默认是只读的。chat 开始后不能更换 agent；要更换就新建一个 chat。
+- **Agent**：已加载时可选 `claude`、`codex` 或 `pi`。仓库 chat 只提供 `claude` 和 `pi`：它们能在工具调用开始之前拦下它，而这个 chat 默认是只读的。之后可以用 `/agent` 更换 agent；下一次回复会以新 agent 开始一个新会话。
 - **Model** 和 **effort**：列表和默认值来自所选的 agent。没有列出这两者的 agent 没有可选的 model 或 effort，该字段不显示。chat 可以随时更改它的 model 或 effort；更改在下一条回复时生效。
 
 chat 的行和页面显示 agent，已知时还显示 model 和 effort。agent 报告累计费用时，页面也会显示。
@@ -93,7 +93,7 @@ bot 上的 chat 使用该 bot 的工作目录、skill 和访问 profile；bot �
 
 ### 访问级别 {#access-level}
 
-每个 chat 都有一个访问级别，显示在 **Access** 菜单中：**Plan only**、**Ask each time**、**Accept edits** 或 **Full access**。仓库 chat 从 Plan only 开始，bot chat 从 Ask each time 开始，但定时任务的运行除外，它从 Full access 开始；选择一个级别会为该 chat 及之后的每次回复更改它。把仍在主 clone 中工作的仓库 chat 提升到 Accept edits 或 Full access 时，会先打开它的 worktree，失败时级别保持原样并说明原因；bot chat 在任何级别下都在自己的目录中工作。profile 的 deny 列表仍然有效，只读的工作目录仍然会询问；Full access 会用一行说明它跳过该级别的问题，而 deny 仍然会拒绝。见 [Chat 和 bot](chats-and-bots.md#access-level)。
+每个 chat 都有一个访问级别，显示在 **Access** 菜单中：**Plan only**、**Ask each time**、**Accept edits** 或 **Full access**。仓库 chat 从 Plan only 开始，bot chat 从 Accept edits 开始（除非 bot 的设置指定了别的级别），但定时任务的运行除外，它从 Full access 开始；选择一个级别会为该 chat 及之后的每次回复更改它。把仍在主 clone 中工作的仓库 chat 提升到 Accept edits 或 Full access 时，会先打开它的 worktree，失败时级别保持原样并说明原因；bot chat 在任何级别下都在自己的目录中工作。profile 的 deny 列表仍然有效，只读的工作目录仍然会询问；Full access 会用一行说明它跳过该级别的问题，而 deny 仍然会拒绝。见 [Chat 和 bot](chats-and-bots.md#access-level)。
 
 ## 附件 {#attachments}
 

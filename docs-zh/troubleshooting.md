@@ -100,10 +100,11 @@ description: 出问题时：operad 打印的每条需要你处理的消息，以
 |---|---|---|
 | `action "<name>" is not allowed through MCP; the owner runs it` | 该 action 不在 `mcp.actions` 中，或要求确认却不在 `mcp.confirmActions` 中。 | 自己运行它，或把它加到 `config.json` 的两个列表中并重启 `operad mcp`。 |
 | `there is no action "<name>"` | 没有已加载的插件声明它。 | `operad show <id>` 列出 action；如果插件被禁用，就启用它。 |
+| `an agent may not run this command, and nothing was changed; ask the person to run it: operad <command>` | chat 的 agent 调用了一个会更改或删除东西的命令。 | 如果你需要，就自己运行这条命令；见 [`command`](mcp.md#command)。 |
 | `list needs a type, root or parent` | `list` 工具没有收到要列出什么的名称。 | 传入 `type`、`root` 或 `parent`。 |
 | `"<plugin>" is a kernel verb; it is not reachable through MCP` | `command` 工具把一个 kernel 命令当成插件指名。 | 使用插件 verb（`dev`、`chat`、`bot`），或自己运行该命令。 |
 | `"<verb>" is a kernel verb; it is not reachable through MCP` | 该 verb 属于 kernel。 | 使用插件 verb，或自己运行 kernel 命令。 |
-| `no loaded plugin "<plugin>" declares the verb "<verb>"` | 这对组合有误。 | `operad flows` 和 `operad plugin list` 显示已加载的内容。 |
+| `no loaded plugin "<plugin>" declares the verb "<verb>"` | 这对组合有误。 | 错误信息接着会列出该插件的 verb 和它的文档页面，或列出有 verb 的插件；用其中一个。 |
 | `action "<name>" takes a file (<names>); a file is sent by a client that uploads it, not through these tools` | 文件参数不能是 MCP 的路径。 | 从 app 或其他客户端用 `POST /v1/uploads` 发送文件。 |
 | JSON-RPC 错误 `-32602` | 工具调用的格式有误。 | 在 [MCP 页](mcp.md#tools)检查该工具的输入 schema。 |
 

@@ -16,7 +16,7 @@ plan -> tasks (draft) -> confirm -> ready -> code -> test -> review -> you merge
                                                +-------+--------+  rework
 ```
 
-1. **计划和任务。** 计划是一个需求（`operad dev plan add`）。其中每个任务有一份 brief，也就是给 worker 的说明（`operad dev task add`）。任务可以用 `--after` 等另一个任务。`operad dev:confirm <plan>` 把计划里处于草稿的任务变成 ready；`operad serve` 调度的就是已确认的计划。新计划的 auto 级别是 `off`（`autoDefault`），它等你来启动其中的任务：确认之后运行 `operad dev:auto <plan> --level run`，`serve` 就会启动它们。
+1. **计划和任务。** 计划是一个需求（`operad dev plan add`，或者[在 bot chat 中请求这项修改](chats-and-bots.md#ask-for-a-change)，确认随后会在那里显示）。其中每个任务有一份 brief，也就是给 worker 的说明（`operad dev task add`）。任务可以用 `--after` 等另一个任务。`operad dev:confirm <plan>` 把计划里处于草稿的任务变成 ready；`operad serve` 调度的就是已确认的计划。新计划的 auto 级别是 `run`：确认之后，`serve` 不需要别的步骤就会启动其中的任务，每个任务在合并时仍然会等你。想手动启动任务的仓库，在 `.operad/dev.json` 中设置 `"autoDefault": "off"`。
 2. **启动。** `serve` 启动 ready 的任务，数量受仓库的 `concurrency` 和各个 pool 的上限限制。在默认的 `workIn` 为 `worktree` 时，每个任务有自己的 git worktree 和分支，所以任务之间、任务与你自己的检出之间互不影响；设为 `branch` 时，它在你的文件夹中得到一个分支（见[任务在哪里工作](#where-a-task-works)）。
 3. **编码。** 一个 worker 通过 pool 从 `workers` 中选出，带着 brief 在任务的 worktree 里运行并提交。worker 的模型不可用时，可以把工作交给它的 `fallback`。
 4. **测试。** `gate.commands` 里的命令在这次提交上运行。失败的测试会先单独再跑一次，用来区分不稳定的测试和真正的失败。
@@ -25,9 +25,28 @@ plan -> tasks (draft) -> confirm -> ready -> code -> test -> review -> you merge
 7. **等你处理。** 通过测试和评审的任务会在 `operad pending` 里以 `ready to merge` 等待，可用的操作有 `dev:merge`、`dev:reject`、`dev:rework`、`dev:reverify` 和 `dev:cancel`。需要人介入的情况下任务也会等待：评审有意见、gate 失败、达到返工上限、worker 没有新增提交。worker 自己的提问，例如它的 harness 发出的权限请求，也是一个 pending 项；`allow_once` 或 `reject_once` 回答它，同一个 worker 继续。
 8. **合并和清理。** `dev:merge` 把验证过的提交放到 main 上（按 `integration.style`），运行 `integration.keyCommands`，然后推送到 remote（没有 remote 的仓库改为移动它本地的 main 分支）。接着清理会删除任务的 worktree 和分支。同一个仓库的任务一次只集成一个。如果 remote 拒绝推送，什么都不会写入，任务带着一条说明继续等待。
 
-每一步都有记录：`operad history <task>` 显示运行了什么、测试或评审发现了什么、你选了什么。进程已死的运行会从它最后记录的步骤重新开始。计划可以在没有你的情况下走得更远：`operad dev:auto <plan> --level merge` 会在测试通过后合并已评审的工作，`--level run` 不需要你就会启动计划里的任务，但每个任务在合并时仍然会停下来等你，`--level off` 则在每次启动和合并时都等你。`autoDefault` 为新计划设置这个级别。
+每一步都有记录：`operad history <task>` 显示运行了什么、测试或评审发现了什么、你选了什么。进程已死的运行会从它最后记录的步骤重新开始。计划可以在没有你的情况下走得更远：`operad dev:auto <plan> --level merge` 会在测试通过后合并已评审的工作，`--level run` 不需要你就会启动计划里的任务，但每个任务在合并时仍然会停下来等你，`--level off` 则在每次启动和合并时都等你。`autoDefault` 为新计划设置这个级别（默认 `run`）；已经创建的计划保留它的级别。
 
 各部分的键见下面几节：[仓库和它的 worker](#the-repository-and-its-workers)、[gate 和它的检查](#the-gate-and-its-checks)、[开发、评审、集成和清理](#work-review-integration-and-cleanup)，以及 [flow 和它们的 stage](#flows-and-their-stages)。
+
+## 从命令行 {#from-the-command-line}
+
+同样的路径也可以在仓库中的终端里输入完成。`request.md` 存放需求，`task.md` 存放任务的 brief。
+
+```sh
+operad init                 # create the home and check the plugins; quiet about those not set up
+operad plugin enable dev    # only for a home made earlier with dev off; also turns on pool and shell
+operad dev repo add .       # register this repository
+operad dev plan add --slug hello --title "Add a greeting" < request.md
+operad dev task add --plan P-0001-hello --slug greet --title "Print the greeting" < task.md
+operad dev:confirm P-0001-hello   # its tasks may start now
+operad serve                # run the loop; it starts them, and each one waits for you at the merge
+
+operad pending              # what waits for you
+operad dev:merge T-0001-greet --yes
+```
+
+不确定 `.operad/dev.json` 里该写什么？让你的 bot 运行 [Setup Dev](setup-prompt.md)：它读取仓库、提议这个文件，在你批准之前什么也不写。
 
 ## 任务在哪里工作 {#where-a-task-works}
 
@@ -49,7 +68,7 @@ plan -> tasks (draft) -> confirm -> ready -> code -> test -> review -> you merge
 - 当任务占用你的文件夹时，仓库上的 chat 以只读方式回复，并说明原因。任务工作期间不要自己编辑这个文件夹：它是一个共用的文件夹，没有什么能把你的改动和 agent 的改动区分开。
 - 设为 `branch` 时，大于 1 的 `concurrency` 会被拒绝；消息会说明该改哪一个。
 
-要从 `branch` 升到 `worktree`，等到没有任务在运行或占用该文件夹，再修改 `workIn`。要退回，等到没有任务在运行、也没有任务的文件夹留下，再重新设为 `branch`。`Setup Dev` 会问你想怎样工作，并替你写好 `workIn`；拿不准时它选 `branch`。两种方式下 `pool` 插件都保持打开。
+要从 `branch` 升到 `worktree`，等到没有任务在运行或占用该文件夹，再修改 `workIn`。要退回，等到没有任务在运行、也没有任务的文件夹留下，再重新设为 `branch`。`Setup Dev` 不会问：已有 `dev.json` 的 git 文件夹保持它现在的工作方式（没有设置 `workIn` 的文件按 `worktree` 工作），没有 `dev.json` 的文件夹得到 `branch`，并且它会说明怎样切换。在你批准之前，在那个 chat 里要求 bot 用另一种方式，就会改变这份提议。两种方式下 `pool` 插件都保持打开。
 
 ## 没有 git 的文件夹 {#a-folder-without-git}
 
@@ -173,7 +192,7 @@ plan -> tasks (draft) -> confirm -> ready -> code -> test -> review -> you merge
 | `dev.hooks.afterMerge` | array of strings | 五条命令：移除 worktree、prune、删除本地分支、删除远程分支 | 在仓库根目录运行的 shell 行，已设置 `OPERAD_TASK` 和 `OPERAD_WORKTREE` | 合并之后运行清理时 | 拒绝：`hooks.afterMerge: must be an array of strings` 或 `hooks.afterMerge[<i>]: must be a non-empty string`；失败会被记录，但不会让任务失败 |
 | `dev.maxAutoRework` | integer | `2` | `0` 或更大 | 自动 rework 即将开始时 | 拒绝：`maxAutoRework: must be zero or a positive integer`；超过则等待人处理 |
 | `dev.workIn` | string | `"worktree"` | `branch`（A branch in this folder）、`worktree`（A separate worktree） | 任务开始时 | 拒绝：`workIn: must be "branch" or "worktree"`；`"branch"` 与大于 1 的 `concurrency` 或合计超过 1 的 worker 一起出现时会被拒绝，消息会说明该改哪一个。`branch` 仓库一次只运行一个任务 |
-| `dev.autoDefault` | string | `"off"` | `off`, `run`, `merge` | 新建计划时 | 拒绝：`autoDefault: must be "off", "run" or "merge"` |
+| `dev.autoDefault` | string | `"run"` | `off`, `run`, `merge` | 新建计划时 | 拒绝：`autoDefault: must be "off", "run" or "merge"` |
 | `dev.retry` | object | `{ "environmentWaitMinutes": 60 }` | 下面的键 | 某个 step 因任务自身工作之外的原因失败时 | 拒绝：`retry: must be an object` 或 `retry.<key>: is not a retry setting` |
 | `dev.retry.environmentWaitMinutes` | integer | `60` | `1` 或更大的分钟数 | step 等待缺少的东西时 | 拒绝：`retry.environmentWaitMinutes: must be a positive integer` |
 
@@ -399,7 +418,7 @@ operad 不自带 agent。它驱动你已经安装的那些：你的 `claude`、`
 
 ### `codex` 的设置 {#the-codex-settings}
 
-`codex` 通过 `codex app-server`（Codex 自己的 JSON-RPC 接口）运行用户自己的 Codex。新 home 中它是开启的；在之前创建的 home 中，用 `operad plugin enable codex` 打开它。operad 自己不带 Codex：把 `codex` 放进 `PATH`（客户端是针对 codex-cli `0.166.0` 构建的），再运行一次 `codex login`；operad 使用你自己的 Codex 登录。`operad plugin check codex` 会报告 Codex 版本、app-server 命令和登录方式。Codex 太旧或没有登录时，它打印 `not set up:` 并说明该怎么做；已安装的 Codex 没有 app-server，或它的版本或登录信息读不出来时，它会失败。它的设置在 `config.json` 的 `codex` 一节中：
+`codex` 通过 `codex app-server`（Codex 自己的 JSON-RPC 接口）运行用户自己的 Codex。新 home 中它是开启的；在之前创建的 home 中，用 `operad plugin enable codex` 打开它。operad 自己不带 Codex：把 `codex` 放进 `PATH`（客户端是针对 codex-cli `0.166.0` 构建的），再运行一次 `codex login`；operad 使用你自己的 Codex 登录。`operad init` 运行的检查会报告 Codex 版本、app-server 命令和登录方式。太旧或没有登录的 Codex 没有设置好：`operad doctor` 会说明该怎么做。已安装的 Codex 没有 app-server，或它的版本或登录信息读不出来时，检查会失败。它的设置在 `config.json` 的 `codex` 一节中：
 
 | 设置 | 类型 | 默认值 | 作用 |
 |---|---|---|---|
@@ -417,7 +436,7 @@ Codex 自己的 sandbox 保持开启（`workspace-write`），它的 approval po
 
 `pi` 运行 pi coding agent。新的 home 会启用它。`PATH` 上没有 `pi` 命令时，不管你还有哪些别的 agent，operad 都会安装它自己的 pi。如果也没有 `claude`，`operad init`（以及不带命令的 `operad`）会立即安装它。有 `claude` 时，`operad serve` 在开始服务后安装它并重新加载，这样你第一次启动不用等。你关掉了 `pi` 的 home 会保持关闭，什么也不下载。operad 自己的 pi 已经装过或装失败过的地方，`operad init` 会把它更新到这个 operad 固定的版本（或者再试一次）；有 `claude` 时，不带命令的 `operad` 把这件事留给 `operad serve`。
 
-**安装 pi。** `pi` 在 `PATH` 上时，operad 使用你安装的 pi，用 bun（`bun add -g @earendil-works/pi-coding-agent`）或 npm（`npm i -g @earendil-works/pi-coding-agent`）安装。没有时，operad 按上面所说把 `@earendil-works/pi-coding-agent` `1.7.0` 安装到 home 的插件项目中；这需要联网一次。下载失败时会说明原因（`operad serve` 把它写进 pi 的安装日志），但不会让 `operad init` 或 `serve` 停下；下次启动会再试，`operad plugin enable pi` 也会。安装因为等 home 中另一次安装等得太久，或者结束时库并不完整，也是这样处理。你机器上的问题，例如无效的 `plugins/package.json` 或被拒绝的权限，会让 `operad init` 失败。它接受的最旧的 pi 是 `1.5.0`。`PATH` 上没有 `pi`，home 中也没有 operad 安装的那一份时，`pi` 就没有设置好：它不会作为 agent 提供，它的检查会说明 `operad serve` 启动时会安装它，或者让你运行 `operad plugin enable pi`。你的 pi 更旧时，检查打印 `not set up:` 并同时指出两个版本。要使用另一个 pi，把 `config.json` 的 `pi` 一节中的 `command` 设为它的路径。是 shell 包装脚本的 `pi` 会被拒绝，并指出它的路径；请把 `command` 指向该包的 bin（`.../@earendil-works/pi-coding-agent/dist/bundle/cli.js`）。
+**安装 pi。** `pi` 在 `PATH` 上时，operad 使用你安装的 pi，用 bun（`bun add -g @earendil-works/pi-coding-agent`）或 npm（`npm i -g @earendil-works/pi-coding-agent`）安装。没有时，operad 按上面所说把 `@earendil-works/pi-coding-agent` `1.7.0` 安装到 home 的插件项目中；这需要联网一次。下载失败时会说明原因（`operad serve` 把它写进 pi 的安装日志），但不会让 `operad init` 或 `serve` 停下；下次启动会再试，`operad plugin enable pi` 也会。安装因为等 home 中另一次安装等得太久，或者结束时库并不完整，也是这样处理。你机器上的问题，例如无效的 `plugins/package.json` 或被拒绝的权限，会让 `operad init` 失败。它接受的最旧的 pi 是 `1.5.0`。`PATH` 上没有 `pi`，home 中也没有 operad 安装的那一份时，`pi` 就没有设置好：它不会作为 agent 提供，`operad doctor` 会说明 operad 启动时会安装它，或者让你重新打开 `pi` 插件。你的 pi 更旧时，它同样没有设置好，`operad doctor` 会同时指出两个版本。要使用另一个 pi，把 `config.json` 的 `pi` 一节中的 `command` 设为它的路径。是 shell 包装脚本的 `pi` 会被拒绝，并指出它的路径；请把 `command` 指向该包的 bin（`.../@earendil-works/pi-coding-agent/dist/bundle/cli.js`）。
 
 **登录 pi。** 要用你的 ChatGPT 套餐，运行 pi 自己的登录 `pi auth login openai-codex`；operad 不运行这个登录。`pi` 不在你的 `PATH` 上时，用 operad 安装的那个 pi 的完整路径运行同一条命令（登录提问会给出它，`operad pending` 会把它单独打印在一行，终端 UI、Telegram 和 MCP 的 `pending` 工具也一样）。`serve` 在运行时，`operad bot login <bot>` 会等这个提问出现，最多 30 秒，并以同样的方式打印这条命令。登录完成后 operad 就会用上它，不需要重启 `serve`。要用 API key，回答 operad 的登录提问，或者运行 `pi` 并输入 `/login`。这个提问先列出 Anthropic、OpenAI、Google 和 OpenRouter，再按名称列出其他 provider。operad 知道 provider 创建 key 的页面时，key 的提问会链接到那里。provider 对 API key 的计费与 Claude 或 ChatGPT 订阅是分开的；订阅或套餐的 token，例如 GitHub Copilot 的，用的则是那个套餐。选择 provider 有五分钟，从 key 的提问打开起有十分钟（`config.json` 中的 `ask.graceSecs` 可以把两者都缩短）。登录失败时，bot 的 Log in 项留在 Pending 中；原因在 bot 的 history 里，客户端从 `GET /v1/objects/bot:<name>` 的 `lastRun.reason` 读取它。pi 可能不经试用就保存一个 key，所以错误的 key 可能直到第一次回复才显现出来。operad 使用你自己的 pi 登录，即凭据文件 `~/.pi/agent/auth.json`（`authPath` 可指定另一个文件）。operad 从不读取该文件，只把路径交给 pi。pi 和 operad 可能同时刷新同一个登录；pi 会为此给文件加锁。
 
@@ -455,11 +474,11 @@ Codex 自己的 sandbox 保持开启（`workspace-write`），它的 approval po
 
 ### `claude` 的设置 {#the-claude-settings}
 
-`claude` 运行 `claude`，即 Anthropic 的 coding agent。只有 `claude` 在 `PATH` 上时，新的 home 才会启用它；之后可以用 `operad plugin enable claude` 启用它。
+`claude` 运行 `claude`，即 Anthropic 的 coding agent。只有找到 `claude` 时，新的 home 才会启用它。之后安装了它时，正在运行的 `operad serve` 会自己启用它，除非 `config.json` 中已经写了它；`operad plugin enable claude` 手动做同样的事。
 
 在 workspace checkout 之外，启用时会把 `@operad-io/harness-claude` 和它需要的 Agent SDK 客户端安装到 `~/.operad/plugins` 下的一个 Bun 项目中，跳过 SDK 的可选平台包；`operad init` 在创建启用了 `claude` 的 home 时会做这件事。它不会安装 `claude` 本身。第一次启用需要能访问 npm registry 的网络。当该包没有安装时，`operad plugin check claude` 会指出安装它的命令。
 
-**安装 claude 并登录。** operad 自己不带 claude：它使用你安装的那一个（见 https://code.claude.com），所以 `PATH` 上必须有 `claude` 命令。运行一次 `claude` 并登录。operad 使用你自己的登录，不传入任何自己的凭据。`operad plugin check` 会运行 `claude --version` 和 `claude auth status`，并报告 claude 版本、Agent SDK 版本和登录方式（例如 `claude.ai (max)`）。没有 `claude`、claude 比 `2.1.319` 更旧或没有登录时，它打印 `not set up:` 并说明该怎么做。你设置的 `command` 找不到 claude，或 claude 的版本或登录信息读不出来时，它会失败。SDK 版本只做报告。要使用另一个 claude，把 `config.json` 的 `claude` 一节中的 `command` 设为它的路径。
+**安装 claude 并登录。** operad 自己不带 claude：它使用你安装的那一个（见 https://code.claude.com），所以 `PATH` 上必须有 `claude` 命令。运行一次 `claude` 并登录。operad 使用你自己的登录，不传入任何自己的凭据。`operad init` 运行的检查会询问 `claude --version` 和 `claude auth status`，并报告 claude 版本、Agent SDK 版本和登录方式（例如 `claude.ai (max)`）。没有 `claude`、claude 比 `2.1.319` 更旧或没有登录时，`claude` 没有设置好：`operad doctor` 会说明该怎么做。你设置的 `command` 找不到 claude，或 claude 的版本或登录信息读不出来时，检查会失败。SDK 版本只做报告。要使用另一个 claude，把 `config.json` 的 `claude` 一节中的 `command` 设为它的路径。
 
 **没有浏览器的机器。** 在可以登录的机器上运行 `claude setup-token`；它会打印一个代表你的 claude 订阅的 token，有效期一年。在没有浏览器的机器上，把它作为 `CLAUDE_CODE_OAUTH_TOKEN` 放进 `operad serve` 的环境中。operad 把整个环境原样交给 claude，从不读取、记录或保存该 token。把它当作密码对待，不要放进 `config.json`。
 
@@ -627,7 +646,7 @@ worker 有这些字段；任何其他字段都会被拒绝。
   "reviewer": { "use": "claude/agent", "fixLevel": "major" },
   "integration": { "style": "merge", "batch": 1 },
   "maxAutoRework": 2,
-  "autoDefault": "off"
+  "autoDefault": "run"
 }
 ```
 

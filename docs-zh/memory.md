@@ -58,7 +58,7 @@ bot chat 把 memory 索引和人的指示放在它的消息上，而不是放在
 
 每晚一次，在 bot 的 `bot.bots.<name>.tidyTime`（默认 `03:30`），bot 检查自上次整理以来它的 memory 有没有变化，以及 `index.md` 是否超过了上限。这次检查不花费任何模型调用。没有事可做的夜晚到此为止。
 
-有工作要做时，bot 有一个 pending 项，写明有多少笔记和 chat 需要检查，以及索引是否超过上限。Run（运行）开始整理；Skip（跳过）关闭它，直到下一次检查发现有工作为止。打开 `bot.bots.<name>.runWithoutAsking` 时，整理不经过这个 pending 项直接运行。bot 的任何 chat 正在写回复时，整理会等待。
+有工作要做时，只有在 `bot.bots.<name>.runWithoutAsking` 为 `false` 时 bot 才有一个 pending 项：它写明有多少笔记和 chat 需要检查，以及索引是否超过上限。Run（运行）开始整理；Skip（跳过）关闭它，直到下一次检查发现有工作为止。这个设置默认是打开的，所以没有设置它或把它设为 `true` 的 bot，整理不经过这个 pending 项直接运行。之前已经在等待的卡片会留到下一次夜间检查，那时整理会运行。bot 的任何 chat 正在写回复时，整理会等待。
 
 从 Run 开始的整理完成后不留下 pending 项。和自动运行一样，它通过配置的 [`notify` 命令](notifications.md)发送一行。这一行写明是哪个 bot、它改动的文件和行数（或者 memory 没有变化）、费用，以及当一次重写丢掉了索引中太多内容时只保留了新增部分。bot 的回复不在这一行里；完整结果留在梦境整理的页面上。失败的整理保留一个 pending 项，带有 Run 和 Skip，以及简短的一行说明失败原因。
 
@@ -66,13 +66,17 @@ bot chat 把 memory 索引和人的指示放在它的消息上，而不是放在
 
 插件启用期间，每个 bot 都会在它列出的 skill 旁边挂载 `memory` skill（`SKILL.md`）。这个 skill 告诉 bot memory 是用来做什么的：记它查不到的东西，例如某个人的偏好、他们做过的一次纠正，以及他们核实过的一条规则。它指向 operad 自己的 history 和 wiki，而不是复制它们。它还说明，bot 必须遵守的规则不属于 memory：它们在 bot 的指示和它的访问 profile 里，修改其中一条是交给人的 proposal。
 
+bot chat 从访问级别 `edits` 开始，所以在 bot 的 memory 中写入（包括 `instructions.md`）不会提问；wiki 在 bot 的目录之外，所以在 `edits` 级别下写入那里会询问（[访问级别](chats-and-bots.md#access-level)）。
+
 这个 skill 要求 bot 在回答之前读它的 memory，写入时不必询问，并保持索引简短。人事后在 git 历史里查看改了什么，而不是逐次批准每次写入。
+
+插件的 git 命令不运行 memory 或 wiki 自己的 git 设置所指定的任何 file monitor、hook 或 filter；见[会运行命令的文件](access.md#files-that-can-run-a-command)。
 
 ## 搜索 {#search}
 
 插件为 wiki、每个 bot 的 memory 和 chat 记录维护一个全文索引。它位于 `~/.operad/store/search.sqlite`。这个索引是缓存：它保存的任何内容都能从 Markdown 文件和 chat 重建，所以删除这个文件的代价是一次重建，不会丢任何笔记。
 
-bot 用 `search` 工具搜索它，这个工具和其他 operad 工具一起提供。一次搜索可以覆盖 wiki、bot 自己的 memory 或 bot 自己的 chat；wiki 是共享的，memory 和 chat 不是。一条结果写明文档、它的行范围和一段摘录。`read` 工具返回文档，或结果所指的行范围。frontmatter 字段可以缩小搜索范围，目录的 `_about.md` 会随该目录内找到的命中一起返回。
+bot 用 `search` 工具搜索它，这个工具和其他 operad 工具一起提供。一次搜索可以覆盖 wiki、bot 自己的 memory 或 bot 自己的 chat；wiki 是共享的，memory 和 chat 不是。从所有 bot 的工作目录之外发起的搜索，例如从 shell、app 或其他客户端，能搜到每个 bot 的 memory 和 chat；从某个 bot 的工作目录之内发起的搜索只能搜到那个 bot 的。一条结果写明文档、它的行范围和一段摘录。`read` 工具返回文档，或结果所指的行范围。`read` 也接受[网页](access.md#web-pages)的地址。frontmatter 字段可以缩小搜索范围，目录的 `_about.md` 会随该目录内找到的命中一起返回。
 
 读取还会显示链接到你所读笔记的那些笔记。有这样的笔记时，结果以 `Backlinks` 部分结尾：每条写明链接过来的笔记的路径、链接所在的行，以及它周围的一小段摘录。frontmatter 写着 `untrusted: true` 的链接笔记会被标记，和搜索结果一样。笔记自己向外的链接已经在它的正文里，所以不再列一次。没有反向链接时，这个部分被省略。`read` 命令打印这段文本；`--json` 则把同一个列表作为 `backlinks` 数组给出。
 

@@ -137,9 +137,11 @@ operad 需要一个地方保存一个人的配置：安装了哪些插件、stor
 
 如果某个插件条目的模块导入失败、设置无效，或它声明的名称与它的键不匹配，它就不会加载。文件的其余部分仍会加载，`serve` 和 `operad plugin check` 会打印说明原因的那一行。`operad plugin list`、`operad plugin enable`、`operad plugin disable` 和 `operad plugin check` 见 [CLI 页](cli.md)。
 
-`operad init` 在新 home 中打开每个随附的插件，只有一个例外：`claude` 只在创建 home 时它的命令在 `PATH` 上才打开；这时 home 还会在 `~/.operad/plugins` 中得到 `@operad-io/harness-claude` 及其 Agent SDK。之后可以用 `operad plugin enable claude` 启用它。开启了但没有设置好的插件不会出声：找不到 agent 的 harness 不会作为 agent 提供，没有 token 的 `telegram` 什么也不启动，`terminal` 在它的包安装之前什么也不运行。之前创建的 home 保留它已有的插件。`serve` 的客户端也会列出文件中没有写的随附插件，显示为关闭，并可以打开其中一个；见[插件](http.md#plugins)。
+`operad init` 在新 home 中打开每个随附的插件，只有一个例外：`claude` 只在创建 home 时找到它的命令才打开；这时 home 还会在 `~/.operad/plugins` 中得到 `@operad-io/harness-claude` 及其 Agent SDK。之后安装了 `claude`、而 `config.json` 中没有写它时，正在运行的 `operad serve` 会安装该插件、打开它并重新加载。你关闭了的 `claude`（`"enabled": false`）保持关闭。除了 `PATH`，operad 还会在 `~/.local/bin`、`~/.claude/local`、`/opt/homebrew/bin` 和 `/usr/local/bin` 中查找。开启了但没有设置好的插件不会出声：找不到 agent 的 harness 不会作为 agent 提供，没有 token 的 `telegram` 什么也不启动，`terminal` 在它的包安装之前什么也不运行。之前创建的 home 保留它已有的插件。`serve` 的客户端也会列出文件中没有写的随附插件，显示为关闭，并可以打开其中一个；见[插件](http.md#plugins)。
 
 在工作区检出之外，[`terminal`](terminal.md) 需要 home 中有 `@operad-io/terminal` 和它的两个包。`operad init` 不等它们：`operad serve` 在开始服务后安装它们并重新加载。`operad plugin enable terminal` 会立即安装它们。
+
+bot 可以提议打开或关闭一个插件、修改插件的设置，包括客户端显示为只读的设置，例如 agent 的 `command`；你批准后，operad 写入 `config.json`。说明可以联系谁或什么、或者保存密钥的设置只能由你修改；见[打开或关闭插件，或修改它的设置](chats-and-bots.md#turn-a-plugin-on-or-off-or-change-its-setting)。
 
 ### `store` {#store}
 
@@ -184,17 +186,17 @@ step 自己的 `askGraceSecs` 参数，或该调用自己的 grace，可以更�
 |---|---|---|---|---|---|
 | `bot.bots` | object | `{ "default": {} }` | bot 名称对应 bot 对象 | 下一次回复 | 被 schema 拒绝；错误的名称会使该 bot 被拒绝 |
 | `bot.bots.<name>` | object | `{}` | 下面的键 | 下一次回复 | 被拒绝：`bot "<name>": ...` 或 schema 的字段信息 |
-| `bot.bots.<name>.cwd` | string | `~/.operad/bot/<name>`，所以 `default` 为 `~/.operad/bot/default` | `~/.operad/bot` 内的目录，或完全在 operad home 之外的目录 | 下一次回复和下一次 chat 启动 | 被拒绝：`bot "<name>": the working directory <path> is inside the operad home but outside <bot dir>` 或 `... is the operad home or holds it` |
-| `bot.bots.<name>.harness` | string | chat 提供的第一个已加载的 agent | 已加载的 agent 插件名，例如 `claude` 或 `pi` | 新 chat 启动时 | chat 启动时，不是 agent 的名称会被拒绝 |
+| `bot.bots.<name>.cwd` | string | `~/.operad/bot/<name>`，所以 `default` 为 `~/.operad/bot/default` | `~/.operad/bot` 内的目录，或完全在 operad home 之外的目录；任何 bot 的目录都不能包含另一个 bot 的目录，也不能与之相同 | 下一次回复和下一次 chat 启动 | 被拒绝：`bot "<name>": the working directory <path> is inside the operad home but outside <bot dir>`、`... is the operad home or holds it`，或 `bot "<name>": its working directory <path> and the working directory <path> of bot "<other>" are the same or one holds the other; give each bot its own directory with the cwd setting`（两个 bot 都被拒绝） |
+| `bot.bots.<name>.harness` | string | 已登录时为 `claude`，否则为 chat 提供的第一个已加载的 agent；排在第一的 `claude` 未登录时，让位给已登录的 agent（见 [Chats and bots](chats-and-bots.md)） | 已加载的 agent 插件名，例如 `claude` 或 `pi` | 新 chat 启动时 | chat 启动时，不是 agent 的名称会被拒绝 |
 | `bot.bots.<name>.useOwnSettings` | boolean | `false` | `true` 让 bot 的 `claude` 或 `pi` 读取你自己对该 agent 的配置；`codex` 无论它开还是关都读取它自己的配置。bot 的 access profile 该拒绝的仍然拒绝；见 [Chats and bots](chats-and-bots.md#using-your-own-agent-settings) | 下一次回复 | 被 schema 拒绝 |
 | `bot.bots.<name>.skills` | 字符串数组 | `[]` | 包含 `SKILL.md` 的目录，直接子目录各自包含一个这种文件的目录，或 `.agents` 目录（它的 `skills` 目录按前一种方式读取）；相对路径位于工作目录之下 | 下一次回复 | 被拒绝：`skill "<path>": there is no SKILL.md in <path>` |
 | `bot.bots.<name>.model` | string | agent 的默认值 | chat 的 agent 所列出的 model | 新 chat 启动时 | agent 没有列出它时，在 chat 启动时被拒绝 |
 | `bot.bots.<name>.effort` | string | agent 的默认值 | chat 的 agent 所列出的 effort | 新 chat 启动时 | agent 没有列出它时，在 chat 启动时被拒绝 |
 | `bot.bots.<name>.speaker` | string | `chat.speaker` 的值 | 非空文本 | 下一次回复 | 被 schema 拒绝 |
-| `bot.bots.<name>.accessLevel` | string | `ask` | `plan`、`ask`、`edits` 或 `full`：该 bot 上的新 chat 开始时的级别，无论来自桌面端、CLI、MCP server 还是 Telegram。`access` 只能收紧 profile，而它可以放宽：`full` 除 deny 规则外什么都不问（[Access](access.md)）。定时任务的运行仍然让它的 chat 从 `full` 开始；用 `/access` 选过级别的 chat 保留所选的级别 | 没有选过级别的 chat 的下一次回复；新 chat | 被 schema 拒绝 |
+| `bot.bots.<name>.accessLevel` | string | `edits` | `plan`、`ask`、`edits` 或 `full`：该 bot 上的新 chat 开始时的级别，无论来自桌面端、CLI、MCP server 还是 Telegram。`access` 只能收紧 profile，而它可以放宽：`full` 除 deny 规则外什么都不问（[Access](access.md)）。定时任务的运行仍然让它的 chat 从 `full` 开始；用 `/access` 选过级别的 chat 保留所选的级别。设置了它的 bot 保留自己的级别；没有设置的 bot，在已有的 home 中也一样，得到 `edits`：在它的工作目录中写入不会询问 | 没有选过级别的 chat 的下一次回复；新 chat | 被 schema 拒绝 |
 | `bot.bots.<name>.writeWiki` | boolean | `default` 为 `true`，其他每个 bot 为 `false` | `true` 或 `false`；读取权限始终都有 | 下一次回复 | 被 schema 拒绝 |
 | `bot.bots.<name>.tidyTime` | string | `03:30` | `HH:MM`，从 `00:00` 到 `23:59`，使用本机的本地时区 | 下一次夜间 memory 检查 | 被 schema 拒绝 |
-| `bot.bots.<name>.runWithoutAsking` | boolean | `false` | `true` 时梦境整理（夜间的 memory 整理）直接运行，不产生 pending 卡片；`false` 时等待 Run 或 Skip | 下一次夜间检查 | 被 schema 拒绝 |
+| `bot.bots.<name>.runWithoutAsking` | boolean | `true` | `true` 时梦境整理（夜间的 memory 整理）直接运行，不产生 pending 卡片；`false` 时等待 Run 或 Skip | 下一次夜间检查 | 被 schema 拒绝 |
 | `bot.bots.<name>.backgroundModel` | string | agent 声明的后台 model，否则为 bot 的 `model` | bot 的 agent 所列出的 model | 下一次梦境整理运行 | agent 没有列出它时，在该次运行时被拒绝 |
 | `bot.bots.<name>.mcpServers` | object | `{}` | server 名称对应 server 对象；用 `operad bot mcp` 添加，需由人批准 | 下一次回复 | 被 schema 拒绝；工具发生变化的 server 不会被挂载 |
 | `bot.bots.<name>.mcpServers.<name>` | object | 无 | 下面的键 | 下一次回复 | 被 schema 拒绝 |
