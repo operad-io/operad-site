@@ -134,9 +134,9 @@ profile 的 deny 列表在每个级别下仍然有效，`readOnly` 和 `readPath
 
 `bot` 插件没有 tab。它的对象在 Settings 之下：bot 页面就是该 bot 的设置页面，所有 bot 列在名为 Bots 的部分中。bot 写在 `config.json` 的 `plugins.bot.settings` 中；即使没有写，`default` bot 也存在。这一部分在每次使用时读取，所以修改会在下一次回复时生效，无需重启。
 
-### Setup Operad Bot {#setup-operad-bot}
+### 设置 Operad Bot {#setup-operad-bot}
 
-默认 bot 是你的助手，除非你给它另一个 `speaker`，它的名字是 Operad Bot。在新 home 中它会先开口：它的 agent 一登录，`operad serve` 就用 **Setup Operad Bot** 打开它的第一个 chat，这是一个表单，问 bot 该叫什么、该怎么称呼你。两个问题都可以跳过。怎么称呼你会加进 bot 的 `memory/instructions.md`；给 bot 起的另一个名字会作为 proposal 出现在同一个 chat 中，你批准后生效。
+默认 bot 是你的助手，除非你给它另一个 `speaker`，它的名字是 Operad Bot。在新 home 中它会先开口：它的 agent 一登录，`operad serve` 就用 **设置 Operad Bot**（英文界面为 Setup Operad Bot）打开它的第一个 chat，这是一个表单，问 bot 该叫什么、该怎么称呼你。两个问题都可以跳过。怎么称呼你会加进 bot 的 `memory/instructions.md`；给 bot 起的另一个名字会作为 proposal 出现在同一个 chat 中，你批准后生效。
 
 这只发生一次。回答、跳过或关闭这个 chat 都会结束它。已经有 bot 回复过的 home 不会有这个开场，无法说明自己是否已登录的 agent 也不会。可以在 bot 的 chat 中用 `/setup bot` 手动运行它。
 
